@@ -4747,6 +4747,10 @@ export type Database = {
         Args: { p_lead_id: string }
         Returns: Json
       }
+      lead_ensure_patient: {
+        Args: { p_lead_id: string }
+        Returns: Json
+      }
       lead_link_to_patient: {
         Args: { p_lead_id: string; p_patient_id: string }
         Returns: Json

@@ -241,7 +241,7 @@ export function useAgendaStatePart1() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('appointment_waitlist')
-        .select('*, patients(full_name), leads(full_name), treatments(name)')
+        .select('*, patients(full_name), leads(full_name, signup_completed_at), treatments(name)')
         .eq('clinic_id', clinicId!)
         .in('status', ['waiting', 'match_found', 'contact_attempted'])
         .order('priority', { ascending: false })

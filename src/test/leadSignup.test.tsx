@@ -105,3 +105,11 @@ describe('página de cadastro do lead', () => {
     expect(screen.queryByLabelText('CPF')).not.toBeInTheDocument();
   });
 });
+
+describe('data de nascimento no cadastro online', () => {
+  it('recusa quem teria menos de 10 anos (ex.: data de ontem escolhida por engano)', () => {
+    const base = { fullName: 'Maria da Silva', cpf: '529.982.247-25', phone: '(13) 99123-4567', email: '', consent: true };
+    expect(validateLeadSignup({ ...base, birthDate: '2026-11-27' }, new Date('2026-11-28')).birthDate).toBeTruthy();
+    expect(validateLeadSignup({ ...base, birthDate: '1990-10-14' }, new Date('2026-11-28')).birthDate).toBeUndefined();
+  });
+});
