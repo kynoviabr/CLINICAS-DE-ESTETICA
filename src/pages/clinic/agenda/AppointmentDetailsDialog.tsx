@@ -106,13 +106,14 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
 
   return (
     <Dialog open={!!viewAppt} onOpenChange={() => setViewAppt(null)}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-4xl">
         {viewAppt && (
           <>
             <DialogHeader>
               <DialogTitle>Agendamento</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 mt-4">
+            <div className="mt-2 grid gap-6 md:grid-cols-2">
+            <div className="min-w-0 space-y-4">
               {(() => {
                 const p = getSelectedPatientData(viewAppt.patient_id);
                 return p ? <AnamneseAlertBanner status={p?.current_anamnese_status} expiresAt={p?.current_anamnese_expires_at} patientId={viewAppt.patient_id} patientName={(viewAppt.patients as { full_name?: string | null; dissatisfaction_flag?: boolean | null; dissatisfaction_level?: string | null; dissatisfaction_reason?: string | null } | null)?.full_name} showActions={false} /> : null;
@@ -272,8 +273,10 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 )}
               </div>
     
+            </div>
+            <div className="min-w-0 space-y-4 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
               {!isProfessional && (
-                <div className="space-y-2 pt-3 border-t">
+                <div className="space-y-2">
                   <Label>Reatribuir profissional</Label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Select value={reassignProfessional} onValueChange={setReassignProfessional}>
@@ -304,7 +307,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 </div>
               )}
     
-              <div className="space-y-3 pt-4 border-t">
+              <div className={`space-y-3 ${isProfessional ? '' : 'pt-4 border-t'}`}>
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                   Ações do agendamento
                 </div>
@@ -419,6 +422,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                   );
                 })()}
               </div>
+            </div>
             </div>
           </>
         )}
