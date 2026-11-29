@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandBadge } from '@/components/ui/brand-badge';
 import { Label } from '@/components/ui/label';
@@ -24,6 +26,9 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
   const { toast } = useToast();
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
+  const [convertingLead, setConvertingLead] = useState(false);
+  const [justConverted, setJustConverted] = useState(false);
+  const qc = useQueryClient();
 
   const {
     navigate,
@@ -45,6 +50,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
     updateAppointmentNoteMutation,
     openProposalFromEvaluation,
   } = ctx;
+  useEffect(() => { setJustConverted(false); }, [viewAppt?.id]);
 
   useEffect(() => {
     if (viewAppt) {
@@ -322,14 +328,42 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
 
                     {viewAppt.patient_id ? (
                       <SendAnamneseLink
+                        key={viewAppt.patient_id}
                         patientId={viewAppt.patient_id}
                         clinicName={clinicName || undefined}
                         treatmentId={viewAppt.treatment_id}
                         label="Enviar Anamnese"
                         size="sm"
+                        autoOpen={justConverted}
                       />
+                    ) : viewAppt.lead_id && (viewAppt.leads as { signup_completed_at?: string | null } | null)?.signup_completed_at ? (
+                      <BrandButton
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={convertingLead}
+                        title="Cria o cadastro de paciente com os dados que ela preencheu e envia a anamnese"
+                        onClick={async () => {
+                          setConvertingLead(true);
+                          const { data, error } = await supabase.rpc('lead_ensure_patient', { p_lead_id: viewAppt.lead_id! });
+                          setConvertingLead(false);
+                          if (error) {
+                            toast({ title: 'Não foi possível preparar a anamnese', description: error.message, variant: 'destructive' });
+                            return;
+                          }
+                          const r = data as { patient_id: string; created: boolean };
+                          toast({ title: r.created ? 'Cadastro de paciente criado' : 'Ligado à paciente já cadastrada', description: 'Agora é só escolher a anamnese e enviar.' });
+                          setJustConverted(true);
+                          setViewAppt({ ...viewAppt, patient_id: r.patient_id });
+                          qc.invalidateQueries({ queryKey: ['appointments'] });
+                          qc.invalidateQueries({ queryKey: ['crm-leads'] });
+                          qc.invalidateQueries({ queryKey: ['patients-list'] });
+                        }}
+                      >
+                        <FileText className="w-4 h-4 mr-1" /> {convertingLead ? 'Preparando...' : 'Enviar Anamnese'}
+                      </BrandButton>
                     ) : (
-                      <BrandButton type="button" size="sm" variant="outline" disabled title="Vincule a um paciente para enviar a anamnese">
+                      <BrandButton type="button" size="sm" variant="outline" disabled title={viewAppt.lead_id ? 'Aguardando a cliente preencher o cadastro. Envie o link de cadastro pelo CRM.' : 'Vincule a um paciente para enviar a anamnese'}>
                         <FileText className="w-4 h-4 mr-1" /> Enviar Anamnese
                       </BrandButton>
                     )}
