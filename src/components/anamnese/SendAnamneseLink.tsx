@@ -23,15 +23,17 @@ type Props = {
   label?: string;
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
+  /** Já abre a janela ao aparecer (ex.: logo após transformar o lead em paciente). */
+  autoOpen?: boolean;
 };
 
 /**
  * A Dra escolhe quais anamneses a paciente responde (inicial e/ou de tratamento),
  * gera um link único (7 dias, uso único) e manda pelo WhatsApp ou copia.
  */
-export function SendAnamneseLink({ patientId, clinicName, treatmentId, label = 'Enviar por link', size, disabled }: Props) {
+export function SendAnamneseLink({ patientId, clinicName, treatmentId, label = 'Enviar por link', size, disabled, autoOpen = false }: Props) {
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [selection, setSelection] = useState<AnamneseSelection>({ general: true, templateIds: [] });
   const [result, setResult] = useState<{ url: string; token: string; expiresAt: string; names: string[] } | null>(null);
   const [qr, setQr] = useState('');
