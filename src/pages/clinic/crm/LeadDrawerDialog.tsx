@@ -12,6 +12,7 @@ import { BrandBadge } from '@/components/ui/brand-badge';
 import { interactionTypes, relativeDate, normalizePhone, buildEvaluationScheduleLink, getRiskLabel, getFollowUpStatus, getPriorityBadge, normalizeLeadSource, getLeadSourceMeta, type StageCode } from '@/lib/crm/model';
 import type { CrmPageController } from './useCrmPage';
 import ContactWhatsappPanel from '@/components/whatsapp/ContactWhatsappPanel';
+import { LeadAnamneseButton } from '@/components/anamnese/LeadAnamneseButton';
 import { LeadSignupButton, LeadSignupStatus, LEAD_CPF_INPUT_ID } from '@/components/crm/LeadSignupLink';
 
 export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
@@ -163,6 +164,15 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                       </BrandButton>
                     )}
                     <LeadSignupButton lead={leadDrawer} className="h-8 px-3 text-xs" />
+                    <LeadAnamneseButton
+                      key={leadDrawer.id}
+                      leadId={leadDrawer.id}
+                      patientId={leadDrawer.patient_id}
+                      signupCompletedAt={leadDrawer.signup_completed_at}
+                      treatmentId={leadDrawer.treatments_of_interest?.[0] || null}
+                      className="h-8 px-3 text-xs"
+                      onPatient={(patientId) => setLeadDrawer({ ...leadDrawer, patient_id: patientId })}
+                    />
                     {canOpenWhatsApp(leadDrawer) && (
                       <BrandButton
                         size="sm"
