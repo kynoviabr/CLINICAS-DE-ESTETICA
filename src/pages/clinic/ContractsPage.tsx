@@ -37,6 +37,7 @@ import {
   type PaymentConfig,
   type PaymentMethod, isInstallmentMethod } from '@/components/contracts/ContractPaymentConfigurator';
 import { buildContractPaymentNotes, upsertContractFinancialForecast } from '@/lib/contractFinance';
+import { contractIssuanceKey, proposalIdsWithContract, replacementNoteHtml } from '@/lib/contracts/reissue';
 import { usePatientDepositCredit } from '@/hooks/usePatientDepositCredit';
 import { advanceDetailsText, withAdvance } from '@/lib/finance/deposit';
 import { ContractAdvanceSummary } from '@/components/deposits/ContractAdvanceSummary';
@@ -119,6 +120,7 @@ export default function ContractsPage() {
     paymentTermsText: string;
     proposal: ApprovedProposal;
     depositIds: string[];
+    replacesContractId: string | null;
   } | null>(null);
   const [confirmingEmission, setConfirmingEmission] = useState(false);
   const [generatingPreview, setGeneratingPreview] = useState(false);
@@ -192,12 +194,12 @@ export default function ContractsPage() {
     queryFn: async () => {
       const { data: allContracts, error: contractsError } = await supabase
         .from('contracts')
-        .select('proposal_id')
+        .select('proposal_id, reissued_at')
         .eq('clinic_id', clinicId!);
 
       if (contractsError) throw contractsError;
 
-      const linkedIds = (allContracts || []).map((contract) => contract.proposal_id).filter(Boolean);
+      const linkedIds = proposalIdsWithContract(allContracts || []);
       let query = supabase
         .from('proposals')
         .select('id, proposal_number, patient_id, final_amount, patients(full_name, cpf, date_of_birth, payer_id, is_self_payer, address, address_number, address_complement, city, state, zip_code)')
@@ -429,11 +431,17 @@ export default function ContractsPage() {
       }
 
       const pdfPath = `${clinicId}/${proposal.patient_id}/${contractNumber}.pdf`;
-      const issuanceKey = `proposal:${proposal.id}`;
+      // Reemissão: contratos anteriores desta proposta (cancelados para correção) e o que este substitui.
+      const { data: previous, error: previousError } = await supabase.from('contracts')
+        .select('id, contract_number, reissued_at, replaced_by_contract_id, created_at')
+        .eq('clinic_id', clinicId!).eq('proposal_id', proposal.id).order('created_at', { ascending: false });
+      if (previousError) throw previousError;
+      const replaced = (previous || []).find((row) => row.reissued_at && !row.replaced_by_contract_id) || null;
+      const issuanceKey = contractIssuanceKey(proposal.id, (previous || []).length);
 
       // Papel timbrado da clínica (logo, CNPJ, endereço) no topo; o texto vem do modelo.
       const letterhead = await loadClinicLetterhead(clinicId!);
-      const documentHtml = buildLetterhead(letterhead) + rendered.html
+      const documentHtml = buildLetterhead(letterhead) + (replaced ? replacementNoteHtml(replaced.contract_number || '') : '') + rendered.html
         + documentFooter(`${letterhead.name} · Contrato ${contractNumber} · Modelo v${templateDataRaw.version}`);
 
       // Open the preview modal
@@ -449,6 +457,7 @@ export default function ContractsPage() {
         paymentTermsText,
         proposal,
         depositIds: usedDeposits.map((d) => d.id),
+        replacesContractId: replaced?.id ?? null,
       });
 
       } finally {
@@ -512,6 +521,7 @@ export default function ContractsPage() {
         pdf_storage_path: previewContract.pdfPath,
         signed_pdf_url: previewContract.pdfPath,
         created_by: user.id,
+        replaces_contract_id: previewContract.replacesContractId,
       }).select('id').single();
       if (insertError) throw insertError;
 
