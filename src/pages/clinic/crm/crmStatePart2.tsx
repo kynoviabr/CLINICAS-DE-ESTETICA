@@ -500,14 +500,15 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       let proposalId = lead.proposal_id;
       // Proposta criada pela agenda/propostas fica na paciente do lead: usa a mais recente dela.
       if (!proposalId && lead.patient_id) {
-        const { data: latest } = await supabase.from('proposals')
+        const { data: latest, error: proposalError } = await supabase.from('proposals')
           .select('id')
           .eq('clinic_id', lead.clinic_id)
           .eq('patient_id', lead.patient_id)
-          .not('status', 'in', '(cancelled,rejected,expired)')
+          .in('status', ['accepted', 'sent', 'draft'])
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
+        if (proposalError) throw proposalError;
         proposalId = latest?.id ?? null;
         if (proposalId) patch.proposal_id = proposalId;
       }
