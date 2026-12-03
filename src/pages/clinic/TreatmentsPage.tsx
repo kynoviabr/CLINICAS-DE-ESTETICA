@@ -290,6 +290,13 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
     saveMutation.mutate(form);
   };
 
+  // Tratamento novo já começa com os insumos padrão da clínica (ex.: máscara facial).
+  const openNewTreatment = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setCostLines(costItems.filter((c) => c.auto_include).map((c) => ({ cost_item_id: c.id, quantity: String(c.auto_quantity ?? 1) })));
+    setDialogOpen(true);
+  };
   const addCostLine = () => setCostLines([...costLines, { cost_item_id: '', quantity: '1' }]);
   const removeCostLine = (idx: number) => setCostLines(costLines.filter((_, i) => i !== idx));
   const updateCostLine = (idx: number, field: string, value: string) => {
@@ -329,7 +336,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
           description={readOnly ? 'Visualização dos tratamentos e combos da clínica' : 'Cadastre os tratamentos e combos da clínica'}
         >
           {activeTab === 'treatments' && canManage && (
-            <BrandButton onClick={() => { setEditingId(null); setForm(emptyForm); setCostLines([]); setDialogOpen(true); }}>
+            <BrandButton onClick={() => { openNewTreatment(); }}>
               <Plus className="w-4 h-4" /> Novo Tratamento
             </BrandButton>
           )}
@@ -343,7 +350,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
             <p className="text-sm text-muted-foreground">Cadastro e configuração dos tratamentos da clínica.</p>
           </div>
           {activeTab === 'treatments' && canManage && (
-            <BrandButton onClick={() => { setEditingId(null); setForm(emptyForm); setCostLines([]); setDialogOpen(true); }}>
+            <BrandButton onClick={() => { openNewTreatment(); }}>
               <Plus className="w-4 h-4" /> Novo Tratamento
             </BrandButton>
           )}
@@ -402,7 +409,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
           <h3 className="text-lg font-semibold">Nenhum tratamento cadastrado</h3>
           <p className="text-sm text-muted-foreground mb-4">Cadastre os tratamentos oferecidos pela clínica</p>
           {canManage && (
-            <BrandButton onClick={() => { setEditingId(null); setForm(emptyForm); setCostLines([]); setDialogOpen(true); }}>
+            <BrandButton onClick={() => { openNewTreatment(); }}>
               <Plus className="w-4 h-4" /> Novo Tratamento
             </BrandButton>
           )}
