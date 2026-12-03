@@ -1578,6 +1578,11 @@ export type Database = {
           template_snapshot_html: string | null
           updated_at: string
           upload_confirmed: boolean
+          reissue_reason: string | null
+          reissued_at: string | null
+          reissued_by: string | null
+          replaces_contract_id: string | null
+          replaced_by_contract_id: string | null
         }
         Insert: {
           approved_at?: string | null
@@ -1611,6 +1616,11 @@ export type Database = {
           template_snapshot_html?: string | null
           updated_at?: string
           upload_confirmed?: boolean
+          reissue_reason?: string | null
+          reissued_at?: string | null
+          reissued_by?: string | null
+          replaces_contract_id?: string | null
+          replaced_by_contract_id?: string | null
         }
         Update: {
           approved_at?: string | null
@@ -1644,6 +1654,11 @@ export type Database = {
           template_snapshot_html?: string | null
           updated_at?: string
           upload_confirmed?: boolean
+          reissue_reason?: string | null
+          reissued_at?: string | null
+          reissued_by?: string | null
+          replaces_contract_id?: string | null
+          replaced_by_contract_id?: string | null
         }
         Relationships: [
           {
@@ -4732,6 +4747,14 @@ export type Database = {
       approve_contract_review: {
         Args: { p_contract_id: string; p_reason: string }
         Returns: string
+      }
+      contract_cancel_for_reissue: {
+        Args: { p_contract_id: string; p_reason: string }
+        Returns: string
+      }
+      contract_reissue_check: {
+        Args: { p_contract_id: string }
+        Returns: Json
       }
       whatsapp_link_conversation: {
         Args: { p_conversation_id: string; p_lead_id: string | null; p_patient_id: string | null }

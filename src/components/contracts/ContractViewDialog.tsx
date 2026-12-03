@@ -10,8 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { AmendmentHistory, ApproveReviewDialog, PatientDataAmendDialog, PaymentAmendDialog, PendingAmendmentCard, ItemsAmendDialog, CancellationDialog, ContractRefunds, useContractAmendments } from './ContractAmendments';
 import ContractSignaturePanel from './ContractSignaturePanel';
+import { ReissueDialog, ReissueNotice, useReissueCheck } from './ContractReissue';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, Copy, ExternalLink, FileUp, TriangleAlert, UserPen, CreditCard, Package, Ban } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, FileUp, TriangleAlert, UserPen, CreditCard, Package, Ban, FilePenLine } from 'lucide-react';
 import { DocumentOutputButtons } from '@/components/documents/DocumentOutputButtons';
 import type { DocumentOutput } from '@/lib/documents/output';
 import { buildSignatureSheet } from '@/lib/documents/signatureSheet';
@@ -124,6 +125,7 @@ export function ContractViewDialog({ contract, clinicName, onClose }: Props) {
   const [paymentDlg, setPaymentDlg] = useState(false);
   const [itemsDlg, setItemsDlg] = useState(false);
   const [cancelDlg, setCancelDlg] = useState(false);
+  const [reissueDlg, setReissueDlg] = useState(false);
   const { data: amendments = [] } = useContractAmendments(c.id);
   const pendingAmendment = amendments.find((a) => a.status === 'pending_acceptance');
   const parsed = parseContractNotes(c.notes);
@@ -409,6 +411,7 @@ export function ContractViewDialog({ contract, clinicName, onClose }: Props) {
   const isReadyToActivate = c.process_status === 'pending_confirmation';
   const isCancelled = c.process_status === 'cancelled';
   const isActive = c.process_status === 'confirmed';
+  const { data: reissue } = useReissueCheck(c.id, !isCancelled && !!c.proposal_id);
   const timelineEvents = [
     c.created_at
       ? {
@@ -480,8 +483,10 @@ export function ContractViewDialog({ contract, clinicName, onClose }: Props) {
         <PaymentAmendDialog contractId={c.id} open={paymentDlg} onOpenChange={setPaymentDlg} onDone={() => qc.invalidateQueries({ queryKey: ['contracts'] })} />
         <ItemsAmendDialog contractId={c.id} clinicId={c.clinic_id} open={itemsDlg} onOpenChange={setItemsDlg} onDone={() => qc.invalidateQueries({ queryKey: ['contracts'] })} />
         <CancellationDialog contractId={c.id} clinicId={c.clinic_id} open={cancelDlg} onOpenChange={setCancelDlg} onDone={() => qc.invalidateQueries({ queryKey: ['contracts'] })} />
+        <ReissueDialog contract={c} open={reissueDlg} onOpenChange={setReissueDlg} onDone={onClose} />
           <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] first:mt-0">
             <div className="min-w-0 space-y-4">
+              <ReissueNotice contract={c} />
               <ContractRefunds contractId={c.id} />
               {pendingAmendment && (
                 <PendingAmendmentCard amendment={pendingAmendment} contractId={c.id} patientId={c.patient_id} contractNumber={c.contract_number}
@@ -493,7 +498,7 @@ export function ContractViewDialog({ contract, clinicName, onClose }: Props) {
               {isGenerated && 'Gerar ou coletar o documento assinado e arquivá-lo no contrato.'}
               {isReadyToActivate && 'Revisar o arquivo assinado e ativar o contrato para seguir a operação.'}
               {isActive && 'Contrato ativo e pronto para ser usado no fluxo operacional da clínica.'}
-              {isCancelled && 'Contrato encerrado, sem continuidade operacional.'}
+              {isCancelled && (c.reissued_at ? 'Contrato cancelado para correção; vale o contrato que o substitui.' : 'Contrato encerrado, sem continuidade operacional.')}
               {c.process_status === 'overdue' && 'Revisar o documento e decidir se ele deve ser reenviado ou ativado.'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
@@ -532,6 +537,10 @@ export function ContractViewDialog({ contract, clinicName, onClose }: Props) {
                 <p className="text-xs text-muted-foreground">Toda revisão fica registrada com motivo, data e quem fez.</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {reissue?.allowed && (
+                  <BrandButton size="sm" variant="outline" onClick={() => setReissueDlg(true)}
+                    title="A cliente ainda não aceitou: cancela este e emite um contrato corrigido"><FilePenLine className="h-4 w-4" /> Corrigir e reemitir</BrandButton>
+                )}
                 <BrandButton size="sm" variant="outline" onClick={() => setPatientDlg(true)}><UserPen className="h-4 w-4" /> Corrigir dados do paciente</BrandButton>
                 <BrandButton size="sm" variant="outline" disabled={!!pendingAmendment} title={pendingAmendment ? 'Já existe uma revisão aguardando o aceite do paciente' : undefined} onClick={() => setPaymentDlg(true)}><CreditCard className="h-4 w-4" /> Alterar forma de pagamento</BrandButton>
                 <BrandButton size="sm" variant="outline" disabled={!!pendingAmendment} title={pendingAmendment ? 'Já existe uma revisão aguardando o aceite do paciente' : undefined} onClick={() => setItemsDlg(true)}><Package className="h-4 w-4" /> Produtos e serviços</BrandButton>
