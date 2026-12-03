@@ -1685,6 +1685,8 @@ export type Database = {
       }
       cost_items: {
         Row: {
+          auto_include: boolean
+          auto_quantity: number
           clinic_id: string
           created_at: string | null
           id: string
@@ -1696,6 +1698,8 @@ export type Database = {
           unit_cost: number
         }
         Insert: {
+          auto_include?: boolean
+          auto_quantity?: number
           clinic_id: string
           created_at?: string | null
           id?: string
@@ -1707,6 +1711,8 @@ export type Database = {
           unit_cost?: number
         }
         Update: {
+          auto_include?: boolean
+          auto_quantity?: number
           clinic_id?: string
           created_at?: string | null
           id?: string

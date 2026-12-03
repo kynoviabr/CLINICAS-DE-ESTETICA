@@ -114,9 +114,11 @@ interface CostItemForm {
   unit_cost: string;
   unit: string;
   status: string;
+  auto_include: boolean;
+  auto_quantity: string;
 }
 
-const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active' };
+const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1' };
 
 export default function CostItemsTab() {
   const { clinicId } = useBranding();
@@ -151,6 +153,8 @@ export default function CostItemsTab() {
         unit_cost: parseFloat(data.unit_cost) || 0,
         unit: data.unit || null,
         status: data.status,
+        auto_include: data.auto_include,
+        auto_quantity: parseFloat(data.auto_quantity) > 0 ? parseFloat(data.auto_quantity) : 1,
         clinic_id: clinicId!,
       };
       if (editingId) {
@@ -179,6 +183,8 @@ export default function CostItemsTab() {
       unit_cost: String(item.unit_cost || ''),
       unit: item.unit || '',
       status: item.status ?? 'active',
+      auto_include: !!item.auto_include,
+      auto_quantity: String(item.auto_quantity ?? 1),
     });
     setDialogOpen(true);
   };
@@ -325,6 +331,21 @@ export default function CostItemsTab() {
                   <span className="text-sm text-muted-foreground">{form.status === 'active' ? 'Ativo' : 'Inativo'}</span>
                   <Switch checked={form.status === 'active'} onCheckedChange={checked => setForm({ ...form, status: checked ? 'active' : 'inactive' })} />
                 </div>
+              </div>
+              <div className="space-y-2 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label>Incluir em todo tratamento novo</Label>
+                    <p className="text-xs text-muted-foreground">Entra sozinho na lista de insumos de cada tratamento criado (pode ser removido depois).</p>
+                  </div>
+                  <Switch checked={form.auto_include} onCheckedChange={checked => setForm({ ...form, auto_include: checked })} />
+                </div>
+                {form.auto_include && (
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs">Quantidade por tratamento</Label>
+                    <Input type="number" step="0.01" min="0.01" className="h-8 w-24" value={form.auto_quantity} onChange={e => setForm({ ...form, auto_quantity: e.target.value })} />
+                  </div>
+                )}
               </div>
               <div className="flex gap-3 pt-2">
                 <BrandButton type="button" variant="outline" onClick={() => setDialogOpen(false)} className="flex-1">Cancelar</BrandButton>
