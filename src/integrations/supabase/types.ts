@@ -1702,6 +1702,7 @@ export type Database = {
         Row: {
           auto_include: boolean
           auto_quantity: number
+          category_ids: string[]
           clinic_id: string
           created_at: string | null
           id: string
@@ -1715,6 +1716,7 @@ export type Database = {
         Insert: {
           auto_include?: boolean
           auto_quantity?: number
+          category_ids?: string[]
           clinic_id: string
           created_at?: string | null
           id?: string
@@ -1728,6 +1730,7 @@ export type Database = {
         Update: {
           auto_include?: boolean
           auto_quantity?: number
+          category_ids?: string[]
           clinic_id?: string
           created_at?: string | null
           id?: string

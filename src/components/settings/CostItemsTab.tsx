@@ -116,9 +116,10 @@ interface CostItemForm {
   status: string;
   auto_include: boolean;
   auto_quantity: string;
+  category_ids: string[];
 }
 
-const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1' };
+const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1', category_ids: [] };
 
 export default function CostItemsTab() {
   const { clinicId } = useBranding();
@@ -132,11 +133,25 @@ export default function CostItemsTab() {
 
   const isAdmin = role === 'admin';
 
+  const { data: categories = [] } = useQuery({
+    queryKey: ['treatment-categories-active', clinicId],
+    queryFn: async () => {
+      if (!clinicId) return [];
+      const { data } = await supabase.from('treatment_categories').select('id, name').eq('clinic_id', clinicId).eq('status', 'active').order('name');
+      return data || [];
+    },
+    enabled: !!clinicId,
+  });
+  const categoryNames = (ids: string[] | null | undefined) =>
+    (ids || []).map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).join(', ');
+  const toggleCategory = (id: string) =>
+    setForm((f) => ({ ...f, category_ids: f.category_ids.includes(id) ? f.category_ids.filter((x) => x !== id) : [...f.category_ids, id] }));
+
   const { data: costItems = [], isLoading } = useQuery({
     queryKey: ['cost-items', clinicId, search],
     queryFn: async () => {
       if (!clinicId) return [];
-      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at';
+      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at,category_ids';
       let q = supabase.from('cost_items').select(columns).eq('clinic_id', clinicId).order('name');
       if (search) q = q.ilike('name', `%${search}%`);
       const { data } = await q;
@@ -155,6 +170,7 @@ export default function CostItemsTab() {
         status: data.status,
         auto_include: data.auto_include,
         auto_quantity: parseFloat(data.auto_quantity) > 0 ? parseFloat(data.auto_quantity) : 1,
+        category_ids: data.category_ids,
         clinic_id: clinicId!,
       };
       if (editingId) {
@@ -185,6 +201,7 @@ export default function CostItemsTab() {
       status: item.status ?? 'active',
       auto_include: !!item.auto_include,
       auto_quantity: String(item.auto_quantity ?? 1),
+      category_ids: item.category_ids || [],
     });
     setDialogOpen(true);
   };
@@ -236,6 +253,7 @@ export default function CostItemsTab() {
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Tipo</th>
                     {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Valor Unitário</th>}
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Unidade</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Categorias</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                     {isAdmin && <th className="px-4 py-3" />}
                   </tr>
@@ -249,6 +267,7 @@ export default function CostItemsTab() {
                       </td>
                       {isAdmin && <td className="px-4 py-3 text-sm text-foreground font-semibold">R$ {Number(item.unit_cost).toFixed(2)}</td>}
                       <td className="px-4 py-3 text-sm text-muted-foreground">{item.unit || '—'}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{categoryNames(item.category_ids) || 'Todas'}</td>
                       <td className="px-4 py-3">
                         <Badge variant={item.status === 'active' ? 'default' : 'secondary'}
                           className={item.status === 'active' ? 'bg-green-100 text-green-700' : ''}>
@@ -332,10 +351,27 @@ export default function CostItemsTab() {
                   <Switch checked={form.status === 'active'} onCheckedChange={checked => setForm({ ...form, status: checked ? 'active' : 'inactive' })} />
                 </div>
               </div>
+              {categories.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Categorias de tratamento</Label>
+                  <p className="text-xs text-muted-foreground">Em quais categorias o item aparece para escolher. Nenhuma marcada = todas.</p>
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((c) => {
+                      const on = form.category_ids.includes(c.id);
+                      return (
+                        <button key={c.id} type="button" onClick={() => toggleCategory(c.id)} aria-pressed={on}
+                          className={`rounded-full border px-3 py-1 text-xs transition-colors ${on ? 'border-primary bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted'}`}>
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="space-y-2 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <Label>Incluir em todo tratamento novo</Label>
+                    <Label>Incluir em todo tratamento novo{form.category_ids.length ? ' destas categorias' : ''}</Label>
                     <p className="text-xs text-muted-foreground">Entra sozinho na lista de insumos de cada tratamento criado (pode ser removido depois).</p>
                   </div>
                   <Switch checked={form.auto_include} onCheckedChange={checked => setForm({ ...form, auto_include: checked })} />
