@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Edit, DollarSign } from 'lucide-react';
+import { Plus, Search, Edit, DollarSign, Copy } from 'lucide-react';
 import type { Tables } from '@/integrations/supabase/types';
 
 /** Quem não é admin não lê o custo unitário. */
@@ -116,9 +116,11 @@ interface CostItemForm {
   status: string;
   auto_include: boolean;
   auto_quantity: string;
+  category_ids: string[];
+  brand: string;
 }
 
-const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1' };
+const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1', category_ids: [], brand: '' };
 
 export default function CostItemsTab() {
   const { clinicId } = useBranding();
@@ -132,13 +134,28 @@ export default function CostItemsTab() {
 
   const isAdmin = role === 'admin';
 
+  const { data: categories = [] } = useQuery({
+    queryKey: ['treatment-categories-active', clinicId],
+    queryFn: async () => {
+      if (!clinicId) return [];
+      const { data } = await supabase.from('treatment_categories').select('id, name').eq('clinic_id', clinicId).eq('status', 'active').order('name');
+      return data || [];
+    },
+    enabled: !!clinicId,
+  });
+  const categoryNames = (ids: string[] | null | undefined) =>
+    (ids || []).map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).join(', ');
+  const toggleCategory = (id: string) =>
+    setForm((f) => ({ ...f, category_ids: f.category_ids.includes(id) ? f.category_ids.filter((x) => x !== id) : [...f.category_ids, id] }));
+
   const { data: costItems = [], isLoading } = useQuery({
     queryKey: ['cost-items', clinicId, search],
     queryFn: async () => {
       if (!clinicId) return [];
-      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at';
+      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at,category_ids,brand';
       let q = supabase.from('cost_items').select(columns).eq('clinic_id', clinicId).order('name');
-      if (search) q = q.ilike('name', `%${search}%`);
+      const term = search.replace(/[,()%*]/g, ' ').trim();
+      if (term) q = q.or(`name.ilike.%${term}%,brand.ilike.%${term}%`);
       const { data } = await q;
       return (data || []) as unknown as CostItem[];
     },
@@ -155,6 +172,8 @@ export default function CostItemsTab() {
         status: data.status,
         auto_include: data.auto_include,
         auto_quantity: parseFloat(data.auto_quantity) > 0 ? parseFloat(data.auto_quantity) : 1,
+        category_ids: data.category_ids,
+        brand: data.brand.trim() || null,
         clinic_id: clinicId!,
       };
       if (editingId) {
@@ -185,8 +204,17 @@ export default function CostItemsTab() {
       status: item.status ?? 'active',
       auto_include: !!item.auto_include,
       auto_quantity: String(item.auto_quantity ?? 1),
+      category_ids: item.category_ids || [],
+      brand: item.brand || '',
     });
     setDialogOpen(true);
+  };
+
+  // Duplicar: abre um item novo já preenchido (ex.: mesma toxina, outra marca e outro preço).
+  const openDuplicate = (item: CostItem) => {
+    openEdit(item);
+    setEditingId(null);
+    setForm((f) => ({ ...f, name: `${item.name} (cópia)`, auto_include: false }));
   };
 
   const applyCostPreset = (presetName: string) => {
@@ -200,17 +228,17 @@ export default function CostItemsTab() {
       <div className="flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Buscar item de custo..." className="pl-10" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input placeholder="Buscar insumo, produto ou marca..." className="pl-10" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         {isAdmin && (
           <BrandButton onClick={() => { setEditingId(null); setForm(emptyForm); setDialogOpen(true); }}>
-            <Plus className="w-4 h-4" /> Novo Item
+            <Plus className="w-4 h-4" /> Novo insumo
           </BrandButton>
         )}
       </div>
 
       <Card className="shadow-card">
-        <CardHeader><CardTitle className="flex items-center gap-2"><DollarSign className="w-5 h-5" />Itens de Custo</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><DollarSign className="w-5 h-5" />Insumos e produtos</CardTitle></CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="space-y-3">
@@ -219,11 +247,11 @@ export default function CostItemsTab() {
           ) : costItems.length === 0 ? (
             <div className="text-center py-12">
               <DollarSign className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <h3 className="text-lg font-semibold">Nenhum item de custo cadastrado</h3>
+              <h3 className="text-lg font-semibold">Nenhum insumo cadastrado</h3>
               <p className="text-sm text-muted-foreground mb-4">Cadastre insumos, medicamentos e mão de obra</p>
               {isAdmin && (
                 <BrandButton onClick={() => { setEditingId(null); setForm(emptyForm); setDialogOpen(true); }}>
-                  <Plus className="w-4 h-4" /> Novo Item
+                  <Plus className="w-4 h-4" /> Novo insumo
                 </BrandButton>
               )}
             </div>
@@ -233,9 +261,11 @@ export default function CostItemsTab() {
                 <thead>
                   <tr className="border-b bg-secondary/50">
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Nome</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Marca</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Tipo</th>
                     {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Valor Unitário</th>}
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Unidade</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Categorias</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                     {isAdmin && <th className="px-4 py-3" />}
                   </tr>
@@ -244,11 +274,13 @@ export default function CostItemsTab() {
                   {costItems.map((item) => (
                     <tr key={item.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
                       <td className="px-4 py-3 text-sm font-medium text-foreground">{item.name}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{item.brand || '—'}</td>
                       <td className="px-4 py-3">
                         <Badge className={typeColors[item.type] || ''}>{typeLabels[item.type] || item.type}</Badge>
                       </td>
                       {isAdmin && <td className="px-4 py-3 text-sm text-foreground font-semibold">R$ {Number(item.unit_cost).toFixed(2)}</td>}
                       <td className="px-4 py-3 text-sm text-muted-foreground">{item.unit || '—'}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{categoryNames(item.category_ids) || 'Todas'}</td>
                       <td className="px-4 py-3">
                         <Badge variant={item.status === 'active' ? 'default' : 'secondary'}
                           className={item.status === 'active' ? 'bg-green-100 text-green-700' : ''}>
@@ -257,9 +289,14 @@ export default function CostItemsTab() {
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-3">
-                          <BrandButton variant="ghost" size="sm" onClick={() => openEdit(item)}>
-                            <Edit className="w-3 h-3" />
-                          </BrandButton>
+                          <div className="flex justify-end gap-1">
+                            <BrandButton variant="ghost" size="sm" onClick={() => openEdit(item)} title="Editar" aria-label={`Editar ${item.name}`}>
+                              <Edit className="w-3 h-3" />
+                            </BrandButton>
+                            <BrandButton variant="ghost" size="sm" onClick={() => openDuplicate(item)} title="Duplicar (ex.: outra marca ou preço)" aria-label={`Duplicar ${item.name}`}>
+                              <Copy className="w-3 h-3" />
+                            </BrandButton>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -275,7 +312,7 @@ export default function CostItemsTab() {
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>{editingId ? 'Editar Item de Custo' : 'Novo Item de Custo'}</DialogTitle>
+              <DialogTitle>{editingId ? 'Editar insumo' : 'Novo insumo'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={e => { e.preventDefault(); saveMutation.mutate(form); }} className="space-y-4 mt-4">
               <div className="space-y-2">
@@ -294,6 +331,10 @@ export default function CostItemsTab() {
               <div className="space-y-2">
                 <Label>Nome *</Label>
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cost-brand">Marca</Label>
+                <Input id="cost-brand" maxLength={80} placeholder="Ex.: Botox, Dysport, Restylane" value={form.brand} onChange={e => setForm({ ...form, brand: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label>Tipo *</Label>
@@ -332,10 +373,27 @@ export default function CostItemsTab() {
                   <Switch checked={form.status === 'active'} onCheckedChange={checked => setForm({ ...form, status: checked ? 'active' : 'inactive' })} />
                 </div>
               </div>
+              {categories.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Categorias de tratamento</Label>
+                  <p className="text-xs text-muted-foreground">Em quais categorias o item aparece para escolher. Nenhuma marcada = todas.</p>
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((c) => {
+                      const on = form.category_ids.includes(c.id);
+                      return (
+                        <button key={c.id} type="button" onClick={() => toggleCategory(c.id)} aria-pressed={on}
+                          className={`rounded-full border px-3 py-1 text-xs transition-colors ${on ? 'border-primary bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted'}`}>
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="space-y-2 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <Label>Incluir em todo tratamento novo</Label>
+                    <Label>Incluir em todo tratamento novo{form.category_ids.length ? ' destas categorias' : ''}</Label>
                     <p className="text-xs text-muted-foreground">Entra sozinho na lista de insumos de cada tratamento criado (pode ser removido depois).</p>
                   </div>
                   <Switch checked={form.auto_include} onCheckedChange={checked => setForm({ ...form, auto_include: checked })} />
