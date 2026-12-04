@@ -15,9 +15,9 @@ INSERT INTO public.contract_payment_methods(id,clinic_id,contract_id,payment_pla
   ('b0000000-0000-0000-0000-0000000000c3','20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','credit',1200,6,200),
   ('b0000000-0000-0000-0000-0000000000c4','20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','credit',300,3,100);
 INSERT INTO public.contract_installments(clinic_id,contract_id,payment_plan_id,payment_method_id,payment_method,installment_number,installments_count,due_date,amount,status)
-SELECT '20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','b0000000-0000-0000-0000-0000000000c3','credit',g,6,current_date + 30*(g-1),200,'previsto' FROM generate_series(1,6) g;
+SELECT '20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','b0000000-0000-0000-0000-0000000000c3','credit',g,6,(now() AT TIME ZONE 'America/Sao_Paulo')::date + 30*(g-1),200,'previsto' FROM generate_series(1,6) g;
 INSERT INTO public.contract_installments(clinic_id,contract_id,payment_plan_id,payment_method_id,payment_method,installment_number,installments_count,due_date,amount,status)
-SELECT '20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','b0000000-0000-0000-0000-0000000000c4','credit',g,3,current_date + 30*(g-1),100,'previsto' FROM generate_series(1,3) g;
+SELECT '20000000-0000-0000-0000-0000000000c3','c0000000-0000-0000-0000-0000000000c3','a0000000-0000-0000-0000-0000000000c3','b0000000-0000-0000-0000-0000000000c4','credit',g,3,(now() AT TIME ZONE 'America/Sao_Paulo')::date + 30*(g-1),100,'previsto' FROM generate_series(1,3) g;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"role":"authenticated"}',true);
@@ -26,16 +26,16 @@ INSERT INTO public.payment_terminals(id,clinic_id,name,credit_mode,advance_days,
 INSERT INTO public.payment_terminals(id,clinic_id,name,credit_mode,credit_2_6_fee) VALUES ('f0000000-0000-0000-0000-0000000000c4','20000000-0000-0000-0000-0000000000c3','Cielo no fluxo','flow',3);
 
 -- Venda 1: R$ 1.200 em 6x na maquininha antecipada (5%): tudo em D+1, líquido 1.140.
-CREATE TEMP TABLE s1 AS SELECT public.register_card_sale((SELECT id FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000000c3' AND installment_number=1), 'f0000000-0000-0000-0000-0000000000c3', 'credit', 6, current_date) AS id;
+CREATE TEMP TABLE s1 AS SELECT public.register_card_sale((SELECT id FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000000c3' AND installment_number=1), 'f0000000-0000-0000-0000-0000000000c3', 'credit', 6, (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS id;
 SELECT pg_temp.assert_true((SELECT count(*) = 6 FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000000c3' AND status='pago'), 'all 6 card installments paid at once');
-SELECT pg_temp.assert_true((SELECT count(*) = 1 AND sum(gross) = 1200 AND sum(fee_amount) = 60 AND sum(net) = 1140 AND min(expected_date) = current_date + 1 FROM public.card_receivables WHERE sale_id=(SELECT id FROM s1)), 'advance: one receivable D+1, net 1140');
+SELECT pg_temp.assert_true((SELECT count(*) = 1 AND sum(gross) = 1200 AND sum(fee_amount) = 60 AND sum(net) = 1140 AND min(expected_date) = (now() AT TIME ZONE 'America/Sao_Paulo')::date + 1 FROM public.card_receivables WHERE sale_id=(SELECT id FROM s1)), 'advance: one receivable D+1, net 1140');
 
 -- Venda 2: R$ 300 em 3x no fluxo (3%): 3 recebíveis a cada 30 dias.
-CREATE TEMP TABLE s2 AS SELECT public.register_card_sale((SELECT id FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000000c4' AND installment_number=1), 'f0000000-0000-0000-0000-0000000000c4', 'credit', 3, current_date) AS id;
-SELECT pg_temp.assert_true((SELECT count(*) = 3 AND sum(gross) = 300 AND sum(net) = 291 AND max(expected_date) = current_date + 90 FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2)), 'flow: 3 receivables 30/60/90, net 291');
+CREATE TEMP TABLE s2 AS SELECT public.register_card_sale((SELECT id FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000000c4' AND installment_number=1), 'f0000000-0000-0000-0000-0000000000c4', 'credit', 3, (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS id;
+SELECT pg_temp.assert_true((SELECT count(*) = 3 AND sum(gross) = 300 AND sum(net) = 291 AND max(expected_date) = (now() AT TIME ZONE 'America/Sao_Paulo')::date + 90 FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2)), 'flow: 3 receivables 30/60/90, net 291');
 
 -- Recebe a 1ª da venda 2 e depois estorna: 2 restantes canceladas, débito do que já caiu, devolução registrada.
-SELECT public.mark_card_receivable_received((SELECT id FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2) AND number=1), current_date);
+SELECT public.mark_card_receivable_received((SELECT id FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2) AND number=1), (now() AT TIME ZONE 'America/Sao_Paulo')::date);
 SELECT public.reverse_card_sale((SELECT id FROM s2), 'refund', 'Paciente desistiu no mesmo mês');
 SELECT pg_temp.assert_true((SELECT count(*) = 2 FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2) AND kind='sale' AND status='cancelled'), 'not-yet-paid receivables cancelled');
 SELECT pg_temp.assert_true((SELECT net = -97 AND status = 'expected' FROM public.card_receivables WHERE sale_id=(SELECT id FROM s2) AND kind='reversal'), 'already-received becomes a debit (-97)');

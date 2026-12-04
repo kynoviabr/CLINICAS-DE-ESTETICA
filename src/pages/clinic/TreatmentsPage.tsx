@@ -1,3 +1,4 @@
+import { costItemsForCategory, defaultCostLines } from '@/lib/costs/categoryFilter';
 import { useState } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -294,8 +295,18 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
   const openNewTreatment = () => {
     setEditingId(null);
     setForm(emptyForm);
-    setCostLines(costItems.filter((c) => c.auto_include).map((c) => ({ cost_item_id: c.id, quantity: String(c.auto_quantity ?? 1) })));
+    setCostLines(defaultCostLines(costItems, ''));
     setDialogOpen(true);
+  };
+  // Tratamento novo: ao trocar a categoria, ajusta os insumos padrão (tira os que não servem, põe os que faltam).
+  const changeCategory = (categoryId: string) => {
+    setForm({ ...form, category_id: categoryId });
+    if (editingId) return;
+    const defaults = defaultCostLines(costItems, categoryId);
+    const autoIds = new Set(costItems.filter((c) => c.auto_include).map((c) => c.id));
+    const kept = costLines.filter((l) => !autoIds.has(l.cost_item_id) || defaults.some((d) => d.cost_item_id === l.cost_item_id));
+    const missing = defaults.filter((d) => !kept.some((l) => l.cost_item_id === d.cost_item_id));
+    setCostLines([...kept, ...missing]);
   };
   const addCostLine = () => setCostLines([...costLines, { cost_item_id: '', quantity: '1' }]);
   const removeCostLine = (idx: number) => setCostLines(costLines.filter((_, i) => i !== idx));
@@ -521,7 +532,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Categoria</Label>
-                <Select value={form.category_id} onValueChange={v => setForm({ ...form, category_id: v })}>
+                <Select value={form.category_id} onValueChange={changeCategory}>
                   <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
@@ -671,8 +682,8 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
                         <Select value={line.cost_item_id} onValueChange={v => updateCostLine(idx, 'cost_item_id', v)}>
                           <SelectTrigger className="flex-1"><SelectValue placeholder="Selecione item..." /></SelectTrigger>
                           <SelectContent>
-                            {costItems.map((c) => (
-                              <SelectItem key={c.id} value={c.id}>{c.name} (R$ {Number(c.unit_cost).toFixed(2)}/{c.unit || 'un'})</SelectItem>
+                            {costItemsForCategory(costItems, form.category_id, line.cost_item_id ? [line.cost_item_id] : []).map((c) => (
+                              <SelectItem key={c.id} value={c.id}>{c.name}{c.brand ? ` · ${c.brand}` : ''} (R$ {Number(c.unit_cost).toFixed(2)}/{c.unit || 'un'})</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
