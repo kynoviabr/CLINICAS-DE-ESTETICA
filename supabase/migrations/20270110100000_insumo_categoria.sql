@@ -25,3 +25,6 @@ FROM public.treatment_categories tc
 WHERE tc.clinic_id = ci.clinic_id AND tc.name = 'Injetáveis'
   AND ci.name IN ('Seringa de insulina', 'Cânula 25G', 'Ácido hialurônico 1 ml (R$ 179)', 'Ácido hialurônico 1 ml (R$ 289)')
   AND cardinality(ci.category_ids) = 0;
+
+-- Marca do produto (ex.: toxina botulínica marca A x marca B, cada uma com seu preço).
+ALTER TABLE public.cost_items ADD COLUMN IF NOT EXISTS brand text CHECK (brand IS NULL OR length(brand) <= 80);

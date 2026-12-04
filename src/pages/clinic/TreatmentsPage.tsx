@@ -683,7 +683,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
                           <SelectTrigger className="flex-1"><SelectValue placeholder="Selecione item..." /></SelectTrigger>
                           <SelectContent>
                             {costItemsForCategory(costItems, form.category_id, line.cost_item_id ? [line.cost_item_id] : []).map((c) => (
-                              <SelectItem key={c.id} value={c.id}>{c.name} (R$ {Number(c.unit_cost).toFixed(2)}/{c.unit || 'un'})</SelectItem>
+                              <SelectItem key={c.id} value={c.id}>{c.name}{c.brand ? ` · ${c.brand}` : ''} (R$ {Number(c.unit_cost).toFixed(2)}/{c.unit || 'un'})</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
