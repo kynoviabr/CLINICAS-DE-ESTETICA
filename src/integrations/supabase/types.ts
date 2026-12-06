@@ -596,6 +596,7 @@ export type Database = {
           contract_item_id: string | null
           created_at: string
           created_by: string | null
+          created_via: string | null
           credit_check_required: boolean
           credit_check_status: string
           credit_decision_id: string | null
@@ -629,6 +630,7 @@ export type Database = {
           contract_item_id?: string | null
           created_at?: string
           created_by?: string | null
+          created_via?: string | null
           credit_check_required?: boolean
           credit_check_status?: string
           credit_decision_id?: string | null
@@ -662,6 +664,7 @@ export type Database = {
           contract_item_id?: string | null
           created_at?: string
           created_by?: string | null
+          created_via?: string | null
           credit_check_required?: boolean
           credit_check_status?: string
           credit_decision_id?: string | null
@@ -4682,6 +4685,14 @@ export type Database = {
       }
     }
     Functions: {
+      update_appointment_details: {
+        Args: { p_appointment_id: string; p_treatment_id: string | null; p_appointment_type: string; p_duration_minutes: number; p_notes: string | null }
+        Returns: Json
+      }
+      appointment_audit: {
+        Args: { p_appointment_id: string }
+        Returns: Json
+      }
       register_card_sale: {
         Args: { p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string }
         Returns: string
