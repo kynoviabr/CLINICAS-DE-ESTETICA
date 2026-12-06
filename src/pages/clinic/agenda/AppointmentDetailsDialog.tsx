@@ -18,12 +18,15 @@ import { TreatmentAnamneseAlert } from '@/components/anamnese/TreatmentAnamneseA
 import { createAppointmentLink, reminderMessage } from '@/lib/appointments/patientLink';
 import { AppointmentDepositPanel } from '@/components/deposits/AppointmentDepositPanel';
 import type { AgendaPageController } from './useAgendaPage';
+import { EditAppointmentDialog } from './EditAppointmentDialog';
+import { AppointmentAudit } from './AppointmentAudit';
 
 export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController }) {
   const { clinicName } = useBranding();
   const { toast } = useToast();
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
 
   const {
     navigate,
@@ -33,6 +36,8 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
     setReassignProfessional,
     proposalLoadingId,
     isProfessional,
+    role,
+    treatments,
     professionals,
     getSelectedPatientData,
     getAppointmentStartDate,
@@ -145,6 +150,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 </div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Status:</span><span className="flex items-center gap-2">{viewAppt.confirmed_via === 'patient_link' && viewAppt.status === 'confirmed' && <span className="text-xs text-emerald-700">pelo paciente</span>}<BrandBadge status={statusConfig[viewAppt.status]?.badge || 'default'}>{statusConfig[viewAppt.status]?.label || viewAppt.status}</BrandBadge></span></div>
               </div>
+              <AppointmentAudit appointmentId={viewAppt.id} />
 
               {!isProfessional && (
                 <AppointmentDepositPanel
@@ -361,6 +367,11 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 )}
                 {canAdjustAppointment && (
                   <>
+                    {(role === 'admin' || role === 'receptionist') && viewAppt.status !== 'rescheduled' && (
+                      <BrandButton size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+                        <Pencil className="w-4 h-4" /> Editar agendamento
+                      </BrandButton>
+                    )}
                     <BrandButton size="sm" variant="outline" onClick={() => openExceptionModal('reschedule', viewAppt)}>
                       Remarcar agendamento
                     </BrandButton>
@@ -389,6 +400,20 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
           </>
         )}
       </DialogContent>
+      <EditAppointmentDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        treatments={(treatments ?? []) as { id: string; name: string; duration_minutes: number | null }[]}
+        onSaved={() => setViewAppt(null)}
+        appointment={viewAppt ? {
+          id: viewAppt.id,
+          treatment_id: viewAppt.treatment_id ?? null,
+          appointment_type: viewAppt.appointment_type,
+          notes: viewAppt.notes ?? null,
+          durationMinutes: Math.round((getAppointmentEndDate(viewAppt).getTime() - getAppointmentStartDate(viewAppt).getTime()) / 60000),
+          treatmentName: (viewAppt.treatments as { name?: string | null } | null)?.name ?? null,
+        } : null}
+      />
     </Dialog>
   );
 }
