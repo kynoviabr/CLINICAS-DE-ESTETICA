@@ -23,6 +23,7 @@ import { todayIso } from '@/lib/finance/installments';
 import { MONTHLY_GOAL_KEY, goalProgress, monthBounds, parseGoal, summarizeMonth } from '@/lib/finance/simpleFinance';
 import { formatBRL, whatsappLink } from '@/lib/proposals/sale';
 import { StockSummaryCard } from '@/components/stock/StockSummaryCard';
+import { AftercareFollowupsCard } from '@/components/aftercare/AftercareFollowupsCard';
 import { formatPhone } from '@/lib/patients/validation';
 import { buildEvaluationScheduleLink, lostReasons } from '@/lib/crm/model';
 import { errorMessage } from '@/lib/errors';
@@ -512,6 +513,8 @@ export default function MeuDiaPage() {
           </p>
         </CardContent>
       </Card>
+
+      <AftercareFollowupsCard clinicId={clinicId} />
 
       {/* Estoque e Contas a Pagar */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">

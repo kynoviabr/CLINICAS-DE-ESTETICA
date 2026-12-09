@@ -1064,6 +1064,15 @@ export type Database = {
         }
         Relationships: []
       }
+      aftercare_sends: {
+        Row: { id: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id: string | null; sent_by: string | null; sent_by_name: string | null; sent_at: string; channel: string; body: string; followup_at: string | null; followup_sent_at: string | null; followup_cancelled_at: string | null }
+        Insert: { id?: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id?: string | null; sent_by?: string | null; sent_by_name?: string | null; sent_at?: string; channel: string; body: string; followup_at?: string | null; followup_sent_at?: string | null; followup_cancelled_at?: string | null }
+        Update: { id?: string; clinic_id?: string; patient_id?: string; appointment_id?: string; treatment_id?: string | null; sent_by?: string | null; sent_by_name?: string | null; sent_at?: string; channel?: string; body?: string; followup_at?: string | null; followup_sent_at?: string | null; followup_cancelled_at?: string | null }
+        Relationships: [
+          { foreignKeyName: "aftercare_sends_patient_id_fkey"; columns: ["patient_id"]; isOneToOne: false; referencedRelation: "patients"; referencedColumns: ["id"] },
+          { foreignKeyName: "aftercare_sends_treatment_id_fkey"; columns: ["treatment_id"]; isOneToOne: false; referencedRelation: "treatments"; referencedColumns: ["id"] },
+        ]
+      }
       product_lots: {
         Row: { id: string; clinic_id: string; cost_item_id: string | null; product: string; product_key: string; brand: string | null; lot: string; expiry: string | null; last_used_at: string }
         Insert: { id?: string; clinic_id: string; cost_item_id?: string | null; product: string; product_key: string; brand?: string | null; lot: string; expiry?: string | null; last_used_at?: string }
@@ -1072,6 +1081,8 @@ export type Database = {
       }
       clinics: {
         Row: {
+          aftercare_followup_enabled: boolean
+          aftercare_followup_text: string | null
           accent_color: string | null
           address: string | null
           city: string | null
@@ -1097,6 +1108,8 @@ export type Database = {
           zip_code: string | null
         }
         Insert: {
+          aftercare_followup_enabled?: boolean
+          aftercare_followup_text?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -1121,6 +1134,8 @@ export type Database = {
           zip_code?: string | null
         }
         Update: {
+          aftercare_followup_enabled?: boolean
+          aftercare_followup_text?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -4028,6 +4043,7 @@ export type Database = {
       }
       treatments: {
         Row: {
+          aftercare_text: string | null
           category: string | null
           category_id: string | null
           clinic_id: string
@@ -4051,6 +4067,7 @@ export type Database = {
           requires_evaluation: boolean
         }
         Insert: {
+          aftercare_text?: string | null
           category?: string | null
           category_id?: string | null
           clinic_id: string
@@ -4074,6 +4091,7 @@ export type Database = {
           requires_evaluation?: boolean
         }
         Update: {
+          aftercare_text?: string | null
           category?: string | null
           category_id?: string | null
           clinic_id?: string
@@ -5013,6 +5031,18 @@ export type Database = {
       anamnese_link_submit:
         | { Args: { p_birth_date: string; p_form_data: Json; p_token: string }; Returns: Json }
         | { Args: { p_form_data: Json; p_token: string; p_whatsapp: string }; Returns: Json }
+      aftercare_prepare: {
+        Args: { p_appointment_id: string }
+        Returns: Json
+      }
+      aftercare_record: {
+        Args: { p_appointment_id: string; p_body: string; p_channel: string }
+        Returns: string
+      }
+      aftercare_followup_done: {
+        Args: { p_send_id: string }
+        Returns: undefined
+      }
       clinical_note_add: {
         Args: { p_patient_id: string; p_body: string; p_procedures?: Json; p_appointment_id?: string | null; p_corrects_id?: string | null }
         Returns: string

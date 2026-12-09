@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import WhatsappConnectCard from '@/components/whatsapp/WhatsappConnectCard';
 import AuraInfoCard from '@/components/whatsapp/AuraInfoCard';
 import ServiceSettingsTab from '@/components/settings/ServiceSettingsTab';
+import AftercareFollowupCard from '@/components/settings/AftercareFollowupCard';
 import { DepositSettingsTab } from '@/components/settings/DepositSettingsTab';
 import { Switch } from '@/components/ui/switch';
 import { FeaturesCard } from '@/components/settings/FeaturesCard';
@@ -288,6 +289,7 @@ export default function SettingsPage() {
 
         <TabsContent value="atendimento">
           <ServiceSettingsTab />
+          <AftercareFollowupCard clinicId={clinicId} canEdit={role === 'admin'} />
         </TabsContent>
 
         <TabsContent value="pagamentos">
