@@ -60,7 +60,7 @@ export function LeadSignupButton({ lead, className }: { lead: Lead; className?: 
           <DialogHeader>
             <DialogTitle>Link de cadastro</DialogTitle>
             <DialogDescription>
-              O lead preenche nome completo, data de nascimento, CPF e WhatsApp. Vale até {result && format(parseISO(result.expiresAt), 'dd/MM')} e só pode ser usado uma vez; um link novo cancela o anterior.
+              O lead preenche nome completo, data de nascimento, CPF e WhatsApp. Vale até {result && format(parseISO(result.expiresAt), 'dd/MM')} e só pode ser usado uma vez. Gerar outro não cancela este; o primeiro cadastro enviado encerra os demais.
             </DialogDescription>
           </DialogHeader>
           {result && (

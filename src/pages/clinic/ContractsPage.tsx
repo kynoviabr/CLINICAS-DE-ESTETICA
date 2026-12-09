@@ -302,11 +302,11 @@ export default function ContractsPage() {
       const contractNumber = `CT-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       const proposal = approvedProposals.find((item) => item.id === selectedProposal);
-      // Data de nascimento é obrigatória: o paciente confirma a identidade com ela ao assinar pelo celular.
-      if (proposal && !proposal.patients?.date_of_birth) {
+      // Data de nascimento é opcional (a assinatura confirma WhatsApp + CPF); se informada, fica no cadastro.
+      if (proposal && !proposal.patients?.date_of_birth && birthDateInput) {
         const today = new Date().toISOString().slice(0, 10);
-        if (!birthDateInput || birthDateInput >= today || birthDateInput < '1900-01-01') {
-          throw new Error('Informe a data de nascimento do paciente. Ela é usada para confirmar a identidade na assinatura pelo celular.');
+        if (birthDateInput >= today || birthDateInput < '1900-01-01') {
+          throw new Error('Data de nascimento inválida.');
         }
         const { error: dobError } = await supabase.from('patients').update({ date_of_birth: birthDateInput }).eq('id', proposal.patient_id);
         if (dobError) throw dobError;
@@ -1001,10 +1001,10 @@ export default function ContractsPage() {
 
             {selectedProposalData && !selectedProposalData.patients?.date_of_birth && (
               <div className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                <Label htmlFor="contract-birth-date" className="text-sm font-medium text-amber-900">Data de nascimento do paciente (obrigatória)</Label>
+                <Label htmlFor="contract-birth-date" className="text-sm font-medium text-amber-900">Data de nascimento do paciente (opcional)</Label>
                 <Input id="contract-birth-date" type="date" max={new Date().toISOString().slice(0, 10)} value={birthDateInput}
                   onChange={(e) => setBirthDateInput(e.target.value)} className="max-w-[220px] bg-white" />
-                <p className="text-xs text-amber-800">O cadastro de {selectedProposalData.patients?.full_name || 'paciente'} está sem data de nascimento. Ela é usada para confirmar a identidade na assinatura pelo celular e fica salva no cadastro.</p>
+                <p className="text-xs text-amber-800">O cadastro de {selectedProposalData.patients?.full_name || 'paciente'} está sem data de nascimento. Se souber, informe: fica salva no cadastro. Na assinatura, ela confirma o WhatsApp e o CPF.</p>
               </div>
             )}
 

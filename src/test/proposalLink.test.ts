@@ -24,19 +24,21 @@ describe('link seguro da proposta', () => {
   });
 });
 
-import { contractLinkMessage, contractLinkUrl, identityReady, signingError } from '@/lib/signing/acceptance';
+import { contractLinkMessage, contractLinkUrl, signingError, whatsappReady } from '@/lib/signing/acceptance';
 
 describe('aceite digital', () => {
-  it('confere o formato do dado de identidade', () => {
-    expect(identityReady('birth_date', '1988-03-10')).toBe(true);
-    expect(identityReady('birth_date', '10/03/1988')).toBe(false);
-    expect(identityReady('cpf', '123')).toBe(true);
-    expect(identityReady('cpf', '12')).toBe(false);
-    expect(identityReady('none', '')).toBe(true);
+  it('confere o WhatsApp digitado (DDD + número, aceita +55)', () => {
+    expect(whatsappReady('(13) 99658-8258')).toBe(true);
+    expect(whatsappReady('+55 13 99658-8258')).toBe(true);
+    expect(whatsappReady('(13) 3333-0000')).toBe(true);
+    expect(whatsappReady('99658-8258')).toBe(false);
+    expect(whatsappReady('')).toBe(false);
   });
   it('mensagens', () => {
     expect(signingError('identity', 3)).toContain('Restam 3');
     expect(signingError('locked')).toContain('bloqueado');
+    expect(signingError('cpf_taken')).toContain('outro cadastro');
+    expect(signingError('identity')).toContain('número');
     const url = contractLinkUrl('https://x/', 'a'.repeat(64));
     expect(url).toBe(`https://x/contrato/${'a'.repeat(64)}`);
     expect(contractLinkMessage('Ana', 'Clínica', 'C-1', url)).toContain(url);

@@ -66,7 +66,17 @@ export const VERIFIED_LABELS: Record<string, string> = {
   none: 'Nome completo conferido com o cadastro',
   in_person_document: 'Documento de identidade conferido pela equipe na clínica',
   whatsapp_phone: 'Resposta do número de WhatsApp do cadastro',
+  whatsapp: 'Número de WhatsApp conferido com o cadastro',
+  whatsapp_cpf: 'Número de WhatsApp e CPF conferidos com o cadastro',
+  cpf_full: 'CPF conferido com o cadastro',
 };
+
+/** "whatsapp:8258" → "Número de WhatsApp conferido com o cadastro (final 8258)". */
+export function verifiedLabel(v: string): string {
+  const [kind, last4] = v.split(':');
+  const base = VERIFIED_LABELS[kind] || v;
+  return last4 ? `${base} (final ${last4})` : base;
+}
 
 /** Só aceita PNG em base64 (vem do quadro de assinatura); qualquer outra coisa não entra no HTML. */
 export function safeSignatureImage(src?: string | null): string | null {
@@ -99,7 +109,7 @@ function recordHtml(r: AcceptanceRecord, i: number, verifyOrigin: string) {
   const whatsapp = r.method === 'whatsapp';
   const rows = [
     row('Nome', r.signerName),
-    r.verifiedBy ? row('Identidade', VERIFIED_LABELS[r.verifiedBy] || r.verifiedBy) : '',
+    r.verifiedBy ? row('Identidade', verifiedLabel(r.verifiedBy)) : '',
     row('Meio', (r.method && METHOD_LABELS[r.method]) || r.method || 'Eletrônico'),
     row('Data e hora', `${brasiliaDateTime(r.acceptedAt)} (horário de Brasília)`),
     r.ip ? row('Endereço de rede (IP)', r.ip) : '',

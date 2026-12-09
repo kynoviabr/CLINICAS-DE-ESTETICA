@@ -146,6 +146,8 @@ export default function PublicAmendmentPage() {
             <p className="text-base font-bold text-slate-900">Aceitar a alteração</p>
             <AcceptForm
               identityCheck={data.identity_check}
+              signerName={data.patient_name}
+              clinicPhone={data.clinic.phone}
               agreeText={data.kind === 'cancellation' ? `Li e aceito o cancelamento do contrato nº ${data.contract_number}, com os valores acima.` : `Li e aceito a alteração ${data.kind === 'items' ? 'dos tratamentos' : 'da forma de pagamento'} do contrato nº ${data.contract_number}, conforme acima.`}
               buttonLabel={data.kind === 'cancellation' ? 'Aceitar cancelamento' : 'Aceitar alteração'}
               busy={busy}

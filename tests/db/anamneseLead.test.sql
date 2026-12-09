@@ -29,14 +29,11 @@ DO $$ BEGIN
 EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS: other clinic refused';
 END $$;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000a1';
-DO $$ BEGIN
-  PERFORM public.lead_ensure_patient('30000000-0000-0000-0000-0000000000a2');
-  RAISE EXCEPTION 'ASSERT: needs signup';
-EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'PASS: needs completed signup';
-END $$;
+SELECT pg_temp.assert_true((SELECT (public.lead_ensure_patient('30000000-0000-0000-0000-0000000000a2') ->> 'created')::boolean), 'lead without signup becomes patient (name + phone)');
+SELECT pg_temp.assert_true((SELECT p.full_name = 'Sem Cadastro' AND p.phone = '13991113333' AND p.cpf IS NULL FROM public.leads l JOIN public.patients p ON p.id = l.patient_id WHERE l.id='30000000-0000-0000-0000-0000000000a2'), 'patient has name and phone, no cpf');
 SELECT pg_temp.assert_true((SELECT (public.lead_ensure_patient('30000000-0000-0000-0000-0000000000a1') ->> 'created')::boolean), 'creates patient');
 SELECT pg_temp.assert_true((SELECT (public.lead_ensure_patient('30000000-0000-0000-0000-0000000000a1') ->> 'created')::boolean = false), 'second call reuses');
 RESET ROLE;
 SELECT pg_temp.assert_true((SELECT a.patient_id = l.patient_id AND p.date_of_birth = '1977-08-03' FROM public.appointments a JOIN public.leads l ON l.id=a.lead_id JOIN public.patients p ON p.id=l.patient_id WHERE a.id='40000000-0000-0000-0000-0000000000a1'), 'appointment linked, data copied');
-SELECT pg_temp.assert_true((SELECT count(*) = 2 FROM public.patients WHERE clinic_id='20000000-0000-0000-0000-0000000000a1'), 'no duplicates');
+SELECT pg_temp.assert_true((SELECT count(*) = 3 FROM public.patients WHERE clinic_id='20000000-0000-0000-0000-0000000000a1'), 'no duplicates');
 ROLLBACK;
