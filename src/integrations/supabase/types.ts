@@ -1064,6 +1064,12 @@ export type Database = {
         }
         Relationships: []
       }
+      product_lots: {
+        Row: { id: string; clinic_id: string; cost_item_id: string | null; product: string; product_key: string; brand: string | null; lot: string; expiry: string | null; last_used_at: string }
+        Insert: { id?: string; clinic_id: string; cost_item_id?: string | null; product: string; product_key: string; brand?: string | null; lot: string; expiry?: string | null; last_used_at?: string }
+        Update: { id?: string; clinic_id?: string; cost_item_id?: string | null; product?: string; product_key?: string; brand?: string | null; lot?: string; expiry?: string | null; last_used_at?: string }
+        Relationships: []
+      }
       clinics: {
         Row: {
           accent_color: string | null
@@ -5007,6 +5013,22 @@ export type Database = {
       anamnese_link_submit:
         | { Args: { p_birth_date: string; p_form_data: Json; p_token: string }; Returns: Json }
         | { Args: { p_form_data: Json; p_token: string; p_whatsapp: string }; Returns: Json }
+      clinical_note_add: {
+        Args: { p_patient_id: string; p_body: string; p_procedures?: Json; p_appointment_id?: string | null; p_corrects_id?: string | null }
+        Returns: string
+      }
+      clinical_note_hide: {
+        Args: { p_note_id: string; p_reason: string }
+        Returns: undefined
+      }
+      patient_chart: {
+        Args: { p_patient_id: string; p_before?: string | null; p_kind?: string; p_search?: string | null }
+        Returns: Json
+      }
+      lot_recipients: {
+        Args: { p_lot: string }
+        Returns: { patient_id: string; patient_name: string; used_at: string; product: string; brand: string | null; expiry: string | null; note_id: string }[]
+      }
       anamnese_link_info: {
         Args: { p_token: string }
         Returns: Json

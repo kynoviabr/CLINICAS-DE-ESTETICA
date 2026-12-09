@@ -12,7 +12,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import {
   ArrowLeft, User, Phone, Mail, Calendar, ClipboardList, Activity, Camera,
   MessageSquare, ExternalLink, Loader2, AlertTriangle, FileSignature, Upload, MessageCircle,
@@ -23,7 +22,7 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 import PatientAnamneseTab from '@/components/anamnese/PatientAnamneseTab';
-import { PatientNotesTab } from '@/components/patient/PatientNotesTab';
+import ProntuarioTab from '@/components/patient/ProntuarioTab';
 import { FileText as FileTextIcon, Shield } from 'lucide-react';
 import PayerSection from '@/components/patient/PayerSection';
 import {
@@ -298,15 +297,17 @@ export default function PatientDetailPage() {
       {/* Tabs */}
       <Tabs value={patientTab} onValueChange={(v) => { setPatientTab(v); if (v === 'anamnese') logAccess(id, 'anamnese_view'); }} className="animate-fade-in">
         <TabsList className="w-full flex overflow-x-auto gap-1 mb-6">
+          {(role === 'admin' || role === 'professional' || role === 'receptionist') && (
+            <TabsTrigger value="chart" className="flex items-center gap-1"><NotebookPen className="w-3.5 h-3.5" />Prontuário</TabsTrigger>
+          )}
           <TabsTrigger value="data" className="flex items-center gap-1"><User className="w-3.5 h-3.5" />Dados</TabsTrigger>
-          <TabsTrigger value="anamnese" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Anamnese</TabsTrigger>
           <TabsTrigger value="appointments" className="flex items-center gap-1" onClick={openPatientAgenda}><Calendar className="w-3.5 h-3.5" />Agenda</TabsTrigger>
-          <TabsTrigger value="proposals" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Propostas</TabsTrigger>
-          <TabsTrigger value="contracts" className="flex items-center gap-1"><FileSignature className="w-3.5 h-3.5" />Contratos</TabsTrigger>
+          <TabsTrigger value="anamnese" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Anamnese</TabsTrigger>
+          <TabsTrigger value="photos" className="flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Fotos</TabsTrigger>
           <TabsTrigger value="sessions" className="flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" />Sessões</TabsTrigger>
           <TabsTrigger value="evolution" className="flex items-center gap-1"><Activity className="w-3.5 h-3.5" />Evolução</TabsTrigger>
-          <TabsTrigger value="photos" className="flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Fotos</TabsTrigger>
-          <TabsTrigger value="notes" className="flex items-center gap-1"><NotebookPen className="w-3.5 h-3.5" />Notas e Observações</TabsTrigger>
+          <TabsTrigger value="proposals" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Propostas</TabsTrigger>
+          <TabsTrigger value="contracts" className="flex items-center gap-1"><FileSignature className="w-3.5 h-3.5" />Contratos</TabsTrigger>
           <TabsTrigger value="whatsapp" className="flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" />WhatsApp</TabsTrigger>
           {!lean && <TabsTrigger value="feedback" className="flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5" />Feedback</TabsTrigger>}
           {role === 'admin' && <TabsTrigger value="access-log" className="flex items-center gap-1"><Shield className="w-3.5 h-3.5" />Acessos</TabsTrigger>}
@@ -358,17 +359,15 @@ export default function PatientDetailPage() {
           {clinicId && id && <PatientPhotosTab clinicId={clinicId} patientId={id} />}
         </TabsContent>
 
-        {/* Notes and observations tab */}
-        <TabsContent value="notes">
+        {/* Prontuário */}
+        <TabsContent value="chart">
           {clinicId && id && (
-            <PatientNotesTab
+            <ProntuarioTab
               patientId={id}
               clinicId={clinicId}
-              rawNotes={patient?.notes}
-              onNotesUpdated={() => {
-                queryClient.invalidateQueries({ queryKey: ['patient', id] });
-                queryClient.invalidateQueries({ queryKey: ['appointments'] });
-              }}
+              isAdmin={role === 'admin'}
+              alertOnly={role === 'receptionist'}
+              onOpenTab={setPatientTab}
             />
           )}
         </TabsContent>
@@ -598,10 +597,6 @@ export default function PatientDetailPage() {
                   <Input value={editForm.state} onChange={(event) => setEditForm((current) => ({ ...current, state: event.target.value.toUpperCase().slice(0, 2) }))} placeholder="SP" maxLength={2} />
                 </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Observações</Label>
-              <Textarea value={editForm.notes} onChange={(event) => setEditForm((current) => ({ ...current, notes: event.target.value }))} rows={3} />
             </div>
             <div className="flex gap-3 pt-2">
               <BrandButton type="button" variant="outline" onClick={() => setEditOpen(false)} className="flex-1">

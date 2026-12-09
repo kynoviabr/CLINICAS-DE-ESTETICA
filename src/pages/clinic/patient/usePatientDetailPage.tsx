@@ -12,7 +12,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-import { parsePatientNotes, getLatestPatientNoteText, serializePatientNotes, type PatientNoteEntry } from '@/lib/patients/notesHistory';
+import { getLatestPatientNoteText } from '@/lib/patients/notesHistory';
 import { type PayerData } from '@/components/patient/PayerSection';
 import {
   paymentConditionLabels,
@@ -67,7 +67,7 @@ type ProposalRow = Pick<Database['public']['Tables']['proposals']['Row'], 'id' |
 
 /** Estado, dados e ações da tela (a tela em PatientDetailPage.tsx só desenha). */
 export function usePatientDetailPage() {
-  const [patientTab, setPatientTab] = useUrlState<string>('aba', 'data');
+  const [tabParam, setPatientTab] = useUrlState<string>('aba', '');
   // Essencial: sem Satisfação/Feedback.
   const { modules } = useClinicPlan();
   const lean = isLeanPlan(modules);
@@ -75,6 +75,9 @@ export function usePatientDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { clinicId, role } = useUserRole();
+  // Prontuário abre primeiro para admin e profissional; recepção e vendas abrem em Dados.
+  const clinicalRole = role === 'admin' || role === 'professional';
+  const patientTab = tabParam || (clinicalRole ? 'chart' : 'data');
   useEffect(() => { logAccess(id, 'record_view'); }, [id]);
   const queryClient = useQueryClient();
   const [grantingAccess, setGrantingAccess] = useState(false);
@@ -328,24 +331,7 @@ export function usePatientDetailPage() {
       if (!clinicId || !id) throw new Error('Paciente não encontrado');
       if (!editForm.full_name.trim()) throw new Error('Nome é obrigatório');
 
-      const trimmedNotes = editForm.notes.trim();
-      let updatedNotesPayload = patient?.notes || null;
-      if (trimmedNotes !== getLatestPatientNoteText(patient?.notes)) {
-        if (!trimmedNotes) {
-          updatedNotesPayload = null;
-        } else {
-          const existingNotes = parsePatientNotes(patient?.notes);
-          const newEntry: PatientNoteEntry = {
-            id: crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}`,
-            date: new Date().toISOString(),
-            author_name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Atendente',
-            author_role: role === 'professional' ? 'Profissional' : role === 'admin' ? 'Administrador' : 'Recepção',
-            text: trimmedNotes,
-          };
-          updatedNotesPayload = serializePatientNotes([newEntry, ...existingNotes]);
-        }
-      }
-
+      // Observações agora ficam no Prontuário (clinical_notes); patients.notes não é mais alterado aqui.
       const payload = {
         full_name: editForm.full_name.trim(),
         email: editForm.email.trim() || null,
@@ -359,7 +345,6 @@ export function usePatientDetailPage() {
         address_complement: editForm.address_complement.trim() || null,
         city: editForm.city.trim() || null,
         state: editForm.state.trim() || null,
-        notes: updatedNotesPayload,
       };
 
       const { error } = await supabase
@@ -381,7 +366,6 @@ export function usePatientDetailPage() {
           address: payload.address,
           city: payload.city,
           state: payload.state,
-          notes: payload.notes,
         })
         .eq('clinic_id', clinicId)
         .eq('patient_id', id);
