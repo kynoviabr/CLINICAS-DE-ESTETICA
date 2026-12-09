@@ -14,5 +14,5 @@ export function referralError(reason: string | undefined) {
 }
 
 export const STAGE_LABEL: Record<string, string> = {
-  new_lead: 'Novo', contacted: 'Em contato', scheduled: 'Agendado', proposal_sent: 'Proposta enviada', closed_won: 'Fechou', closed_lost: 'Não fechou',
+  new_lead: 'Novo', contacted: 'Em contato', scheduling: 'Agendando', scheduled: 'Agendado', proposal_sent: 'Proposta enviada', closed_won: 'Fechou', closed_lost: 'Não fechou',
 };

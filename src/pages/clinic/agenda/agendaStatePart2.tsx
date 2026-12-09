@@ -279,8 +279,9 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       if (error) throw error;
 
       if (appointmentType === 'evaluation' && selectedLead && !selectedPatient) {
+        // A etapa do CRM (Agendado) é atualizada pelo banco.
         const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'scheduled', appointment_id: insertedAppointment.id })
+          .update({ appointment_id: insertedAppointment.id })
           .eq('clinic_id', clinicId!)
           .eq('id', selectedLead);
         if (leadError) throw leadError;
@@ -333,13 +334,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       const { error } = await supabase.from('appointments').update(patch).eq('id', id);
       if (error) throw error;
 
-      if (appointment?.lead_id && status === 'completed') {
-        const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'proposal_sent' })
-          .eq('clinic_id', clinicId!)
-          .eq('id', appointment.lead_id);
-        if (leadError) throw leadError;
-      }
+      // Avaliação concluída: o banco marca o selo "Compareceu" no CRM.
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['appointments'] });
@@ -374,14 +369,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
           .eq('id', appointment.id);
         if (error) throw error;
 
-        if (appointment.lead_id && appointment.appointment_type === 'evaluation') {
-          const { error: leadError } = await supabase.from('leads')
-            .update({ kanban_stage: 'contacted' })
-            .eq('clinic_id', clinicId)
-            .eq('id', appointment.lead_id);
-          if (leadError) throw leadError;
-        }
-
+        // O CRM não volta etapa sozinho (falta/cancelamento ficam como selo no banco).
         return;
       }
 
@@ -439,7 +427,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
 
       if (appointment.lead_id && appointment.appointment_type === 'evaluation') {
         const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'scheduled', appointment_id: newAppointment.id })
+          .update({ appointment_id: newAppointment.id })
           .eq('clinic_id', clinicId)
           .eq('id', appointment.lead_id);
         if (leadError) throw leadError;

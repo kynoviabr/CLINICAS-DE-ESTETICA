@@ -35,6 +35,7 @@ import RolesTab from '@/components/settings/RolesTab';
 import ClassEntitiesTab from '@/components/settings/ClassEntitiesTab';
 import DashboardAlertsTab from '@/components/settings/DashboardAlertsTab';
 import KanbanStagesTab from '@/components/settings/KanbanStagesTab';
+import CrmRulesCard from '@/components/settings/CrmRulesCard';
 import PatientAppAccessTab from '@/components/settings/PatientAppAccessTab';
 import AccessGroupsTab from '@/components/settings/AccessGroupsTab';
 import AnamneseTemplatesTab from '@/components/settings/AnamneseTemplatesTab';
@@ -658,6 +659,7 @@ export default function SettingsPage() {
 
         <TabsContent value="crm-kanban">
           <KanbanStagesTab />
+          <CrmRulesCard clinicId={clinicId} canEdit={role === 'admin'} />
         </TabsContent>
 
         <TabsContent value="professionals">

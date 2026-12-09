@@ -1,13 +1,15 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { GripVertical, MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { stageAppearance, relativeDate, normalizePhone, getRiskLabel, getFollowUpStatus, isFollowUpDue, getPriorityBadge, getLeadSourceMeta } from '@/lib/crm/model';
+import { lostCountdown, stageAppearance, relativeDate, normalizePhone, getRiskLabel, getFollowUpStatus, isFollowUpDue, getPriorityBadge, getLeadSourceMeta, type LeadRow } from '@/lib/crm/model';
 import type { CrmPageController } from './useCrmPage';
 
 export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
@@ -41,6 +43,15 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
   // Soltar na coluna "Finalizado": a pessoa escolhe se fechou ou perdeu.
   const [finishLead, setFinishLead] = useState<(typeof leads)[number] | null>(null);
   const stageLabel = (code: string) => stageMap[code]?.label || code;
+  // "Vai para Perdido em X dias" (C3), calculado no banco com os prazos da clínica.
+  const { data: lostForecast = {} } = useQuery({
+    queryKey: ['crm-lost-forecast', leads.length],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('crm_lost_forecast');
+      return Object.fromEntries((data ?? []).map((r) => [r.lead_id, r.lost_at])) as Record<string, string>;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   return (
     <>
     {viewMode === 'kanban' ? (
@@ -108,6 +119,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                             {stageLabel(lead.kanban_stage)}
                           </span>
                         )}
+                        <LeadBadges lead={lead} lostAt={lostForecast[lead.id]} />
                         {lead.next_action && (
                           <p className="mt-0.5 truncate text-[10px] text-slate-500">{lead.next_action}</p>
                         )}
@@ -374,5 +386,20 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
       </DialogContent>
     </Dialog>
     </>
+  );
+}
+
+/** Selos do cartão: Compareceu, Proposta enviada, Faltou e "Vai para Perdido em X dias". */
+function LeadBadges({ lead, lostAt }: { lead: LeadRow; lostAt?: string }) {
+  const countdown = lostCountdown(lostAt);
+  const open = lead.kanban_stage !== 'closed_won' && lead.kanban_stage !== 'closed_lost';
+  if (!open || !(lead.attended_at || lead.proposal_sent_at || lead.no_show_at || countdown)) return null;
+  return (
+    <div className="mt-0.5 flex flex-wrap gap-1">
+      {lead.attended_at && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">Compareceu</span>}
+      {lead.proposal_sent_at && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">Proposta enviada</span>}
+      {lead.no_show_at && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-700">Faltou</span>}
+      {countdown && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">{countdown}</span>}
+    </div>
   );
 }

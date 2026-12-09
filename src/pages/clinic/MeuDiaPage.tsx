@@ -24,6 +24,7 @@ import { MONTHLY_GOAL_KEY, goalProgress, monthBounds, parseGoal, summarizeMonth 
 import { formatBRL, whatsappLink } from '@/lib/proposals/sale';
 import { StockSummaryCard } from '@/components/stock/StockSummaryCard';
 import { AftercareFollowupsCard } from '@/components/aftercare/AftercareFollowupsCard';
+import { CrmFollowupsCard } from '@/components/crm/CrmFollowupsCard';
 import { formatPhone } from '@/lib/patients/validation';
 import { buildEvaluationScheduleLink, lostReasons } from '@/lib/crm/model';
 import { errorMessage } from '@/lib/errors';
@@ -40,7 +41,7 @@ type ApptRow = {
   patients: Person; leads: Person; treatments: { name: string | null } | null;
 };
 type LeadRow = {
-  id: string; full_name: string; phone: string | null; kanban_stage: string; stage_changed_at: string | null;
+  id: string; full_name: string; phone: string | null; kanban_stage: string; proposal_sent_at?: string | null; stage_changed_at: string | null;
   last_interaction_at: string | null; created_at: string; proposal_id: string | null; assigned_to: string | null;
   notes: string | null; treatments_of_interest: string[] | null; patient_id: string | null;
   proposals: { final_amount: number | null; status: string | null } | null;
@@ -111,7 +112,7 @@ export default function MeuDiaPage() {
     queryKey: ['meudia-leads', clinicId],
     queryFn: async () => {
       const { data, error } = await supabase.from('leads')
-        .select('id, full_name, phone, kanban_stage, stage_changed_at, last_interaction_at, created_at, proposal_id, assigned_to, notes, treatments_of_interest, patient_id, proposals(final_amount, status)')
+        .select('id, full_name, phone, kanban_stage, proposal_sent_at, stage_changed_at, last_interaction_at, created_at, proposal_id, assigned_to, notes, treatments_of_interest, patient_id, proposals(final_amount, status)')
         .eq('clinic_id', clinicId!).is('deleted_at', null).neq('kanban_stage', 'closed_lost')
         .order('created_at', { ascending: false }).limit(500);
       if (error) throw error;
@@ -199,7 +200,7 @@ export default function MeuDiaPage() {
   const columns = useMemo(() => {
     const map: Record<FunnelColumnKey, LeadRow[]> = { interessada: [], avaliacao: [], proposta: [], fechou: [] };
     for (const l of leads) {
-      const col = funnelColumnOf(l.kanban_stage);
+      const col = funnelColumnOf(l.kanban_stage, l.proposal_sent_at);
       if (!col) continue;
       if (col === 'fechou' && (l.stage_changed_at || '').slice(0, 10) < monthStart) continue;
       map[col].push(l);
@@ -227,7 +228,7 @@ export default function MeuDiaPage() {
     clinicName,
     tomorrowUnconfirmed: tomorrowUnconfirmed.map((a) => ({ id: a.id, name: personOf(a)?.full_name || 'Cliente', phone: personOf(a)?.phone ?? null, start_time: a.start_time, service: a.treatments?.name || (a.appointment_type === 'evaluation' ? 'Avaliação' : null) })),
     coldLeads: leads
-      .filter((l) => ['interessada', 'avaliacao', 'proposta'].includes(funnelColumnOf(l.kanban_stage) || '') && daysWithoutContact(l, now) >= 3)
+      .filter((l) => ['interessada', 'avaliacao', 'proposta'].includes(funnelColumnOf(l.kanban_stage, l.proposal_sent_at) || '') && daysWithoutContact(l, now) >= 3)
       .map((l) => ({ id: l.id, name: l.full_name, phone: l.phone, days: daysWithoutContact(l, now), interest: l.treatments_of_interest?.[0] || null }))
       .sort((a, b) => b.days - a.days),
     expiringProposals: negotiatingList
@@ -515,6 +516,7 @@ export default function MeuDiaPage() {
       </Card>
 
       <AftercareFollowupsCard clinicId={clinicId} />
+      {role !== 'professional' && <CrmFollowupsCard clinicId={clinicId} />}
 
       {/* Estoque e Contas a Pagar */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
