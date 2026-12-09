@@ -148,14 +148,9 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                       <CalendarDays className="w-4 h-4" />
                       Agendar avaliação
                     </BrandButton>
-                    {leadDrawer.kanban_stage === 'scheduled' && (
+                    {leadDrawer.kanban_stage !== 'closed_won' && (
                       <BrandButton size="sm" className="h-8 px-3 text-xs" onClick={() => openProposalFlow(leadDrawer)}>
                         Nova proposta
-                      </BrandButton>
-                    )}
-                    {leadDrawer.kanban_stage === 'proposal_sent' && (
-                      <BrandButton size="sm" variant="outline" className="h-8 px-3 text-xs" onClick={() => openProposalFlow(leadDrawer)}>
-                        Criar proposta
                       </BrandButton>
                     )}
                     {leadDrawer.patient_id && (
@@ -339,7 +334,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                         Este lead ainda não foi convertido em paciente. Feche a venda para vincular propostas e contratos.
                       </div>
                     )}
-                    {leadDrawer.kanban_stage === 'proposal_sent' && (
+                    {!!leadDrawer.proposal_sent_at && leadDrawer.kanban_stage !== 'closed_won' && (
                       <div className="flex justify-end">
                         <BrandButton size="sm" onClick={() => openProposalFlow(leadDrawer)}>
                           Criar nova proposta

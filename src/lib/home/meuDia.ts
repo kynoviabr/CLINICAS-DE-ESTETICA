@@ -4,15 +4,17 @@ import { formatBRL } from '@/lib/proposals/sale';
 // ---------- Funil de interessadas (4 colunas fixas sobre as etapas do CRM) ----------
 
 export const FUNNEL_COLUMNS = [
-  { key: 'interessada', label: 'Interessada', stages: ['new_lead', 'contacted'] },
+  { key: 'interessada', label: 'Interessada', stages: ['new_lead', 'contacted', 'scheduling'] },
   { key: 'avaliacao', label: 'Avaliação marcada', stages: ['scheduled'] },
   { key: 'proposta', label: 'Proposta enviada', stages: ['proposal_sent', 'negotiating', 'attended'] },
   { key: 'fechou', label: 'Fechou no mês', stages: ['closed_won'] },
 ] as const;
 export type FunnelColumnKey = (typeof FUNNEL_COLUMNS)[number]['key'];
 
-export function funnelColumnOf(stage: string | null | undefined): FunnelColumnKey | null {
+/** Proposta virou selo em Agendado: Agendado com proposta conta na coluna "Proposta enviada". */
+export function funnelColumnOf(stage: string | null | undefined, proposalSentAt?: string | null): FunnelColumnKey | null {
   const s = stage || 'new_lead';
+  if (s === 'scheduled' && proposalSentAt) return 'proposta';
   return FUNNEL_COLUMNS.find((c) => (c.stages as readonly string[]).includes(s))?.key ?? null;
 }
 

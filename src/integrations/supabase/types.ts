@@ -1079,6 +1079,12 @@ export type Database = {
         Update: { id?: string; clinic_id?: string; cost_item_id?: string | null; product?: string; product_key?: string; brand?: string | null; lot?: string; expiry?: string | null; last_used_at?: string }
         Relationships: []
       }
+      clinic_crm_settings: {
+        Row: { clinic_id: string; lost_no_reply_enabled: boolean; lost_no_reply_days: number; lost_proposal_enabled: boolean; lost_proposal_days: number; lost_no_show_enabled: boolean; lost_no_show_days: number; followup_no_reply_enabled: boolean; followup_proposal_enabled: boolean; followup_no_show_enabled: boolean; followup_lost_enabled: boolean; updated_at: string; updated_by: string | null }
+        Insert: { clinic_id: string; lost_no_reply_enabled?: boolean; lost_no_reply_days?: number; lost_proposal_enabled?: boolean; lost_proposal_days?: number; lost_no_show_enabled?: boolean; lost_no_show_days?: number; followup_no_reply_enabled?: boolean; followup_proposal_enabled?: boolean; followup_no_show_enabled?: boolean; followup_lost_enabled?: boolean; updated_at?: string; updated_by?: string | null }
+        Update: { clinic_id?: string; lost_no_reply_enabled?: boolean; lost_no_reply_days?: number; lost_proposal_enabled?: boolean; lost_proposal_days?: number; lost_no_show_enabled?: boolean; lost_no_show_days?: number; followup_no_reply_enabled?: boolean; followup_proposal_enabled?: boolean; followup_no_show_enabled?: boolean; followup_lost_enabled?: boolean; updated_at?: string; updated_by?: string | null }
+        Relationships: []
+      }
       clinics: {
         Row: {
           aftercare_followup_enabled: boolean
@@ -1963,6 +1969,7 @@ export type Database = {
       }
       lead_stage_history: {
         Row: {
+          by_system: boolean
           changed_at: string
           changed_by: string | null
           clinic_id: string
@@ -1973,6 +1980,7 @@ export type Database = {
           to_stage: string
         }
         Insert: {
+          by_system?: boolean
           changed_at?: string
           changed_by?: string | null
           clinic_id: string
@@ -1983,6 +1991,7 @@ export type Database = {
           to_stage: string
         }
         Update: {
+          by_system?: boolean
           changed_at?: string
           changed_by?: string | null
           clinic_id?: string
@@ -2113,6 +2122,10 @@ export type Database = {
       }
       leads: {
         Row: {
+          attended_at: string | null
+          proposal_sent_at: string | null
+          no_show_at: string | null
+          last_incoming_at: string | null
           signup_completed_at: string | null
           signup_consent: Json | null
           signup_flags: string[]
@@ -2156,6 +2169,10 @@ export type Database = {
           zip_code: string | null
         }
         Insert: {
+          attended_at?: string | null
+          proposal_sent_at?: string | null
+          no_show_at?: string | null
+          last_incoming_at?: string | null
           signup_completed_at?: string | null
           signup_consent?: Json | null
           signup_flags?: string[]
@@ -2199,6 +2216,10 @@ export type Database = {
           zip_code?: string | null
         }
         Update: {
+          attended_at?: string | null
+          proposal_sent_at?: string | null
+          no_show_at?: string | null
+          last_incoming_at?: string | null
           signup_completed_at?: string | null
           signup_consent?: Json | null
           signup_flags?: string[]
@@ -5031,6 +5052,14 @@ export type Database = {
       anamnese_link_submit:
         | { Args: { p_birth_date: string; p_form_data: Json; p_token: string }; Returns: Json }
         | { Args: { p_form_data: Json; p_token: string; p_whatsapp: string }; Returns: Json }
+      crm_lost_forecast: {
+        Args: Record<PropertyKey, never>
+        Returns: { lead_id: string; lost_at: string; reason: string }[]
+      }
+      crm_origin_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: { source: string; new_count: number; talked: number; scheduling: number; scheduled: number; attended: number; won: number; won_amount: number; lost: number }[]
+      }
       aftercare_prepare: {
         Args: { p_appointment_id: string }
         Returns: Json

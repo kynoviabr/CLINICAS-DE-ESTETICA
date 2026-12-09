@@ -14,7 +14,7 @@ import { useAgendaProfessionals } from '@/hooks/useAgendaProfessionals';
 import { useToast } from '@/hooks/use-toast';
 import { type PayerData } from '@/components/patient/PayerSection';
 import { type PaymentCondition, type PaymentConfig, type PaymentMethod } from '@/components/contracts/ContractPaymentConfigurator';
-import { defaultStages, normalizeStageCode, stageAppearance, lostReasons, normalizeLeadSource, getLeadSourceMeta, type StageCode, type LeadRow, type RenewalTaskRow, type RenewalInteractionRow, type LeadProposalRow, type LeadProposalItem, type LeadProposalView, type CrmTreatmentRow } from '@/lib/crm/model';
+import { defaultStages, normalizeStageCode, withSystemStages, stageAppearance, lostReasons, normalizeLeadSource, getLeadSourceMeta, type StageCode, type LeadRow, type RenewalTaskRow, type RenewalInteractionRow, type LeadProposalRow, type LeadProposalItem, type LeadProposalView, type CrmTreatmentRow } from '@/lib/crm/model';
 import { buildBoardColumns, displayStageCode, effectiveHidden, FINAL_COLUMN_KEY } from '@/lib/crm/boardColumns';
 
 
@@ -33,7 +33,7 @@ export function useCrmStatePart1() {
   const [stageFilter, setStageFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [insightFilter, setInsightFilter] = useState<'all' | 'without_owner' | 'stalled' | 'scheduled' | 'proposal_open' | 'overdue_follow_up' | 'high_priority'>('all');
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'list' | 'origins'>('kanban');
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [renewalsExpanded, setRenewalsExpanded] = useState(true);
   const [renewalHistoryTaskId, setRenewalHistoryTaskId] = useState<string | null>(null);
@@ -110,7 +110,7 @@ export function useCrmStatePart1() {
       try {
         const parsed = JSON.parse(data.value);
         if (!Array.isArray(parsed) || parsed.length === 0) return defaultStages;
-        return parsed.map((stage: { code?: string; label?: string; description?: string; hidden?: boolean }, index: number) => ({
+        const list = parsed.map((stage: { code?: string; label?: string; description?: string; hidden?: boolean }, index: number) => ({
           ...stageAppearance({
             code: normalizeStageCode(stage.code),
             label: stage.label || stage.code,
@@ -119,6 +119,7 @@ export function useCrmStatePart1() {
           }, index),
           hidden: !!stage.hidden,
         }));
+        return withSystemStages(list, (code) => ({ ...defaultStages.find((d) => d.code === code)!, hidden: false }));
       } catch {
         return defaultStages;
       }

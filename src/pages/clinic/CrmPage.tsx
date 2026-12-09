@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart3, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { CrmOriginsPanel } from '@/components/crm/CrmOriginsPanel';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,6 +29,7 @@ export default function CrmPage() {
   const lean = isLeanPlan(modules);
   const {
     navigate,
+    role,
     search,
     setSearch,
     assignedFilter,
@@ -99,7 +101,7 @@ export default function CrmPage() {
               )}
             </BrandButton>
             <div role="group" aria-label="Forma de ver" className="inline-flex h-10 rounded-lg border border-slate-200 bg-slate-50/80 p-0.5">
-              {([['kanban', 'Kanban', Columns3], ['list', 'Lista', List]] as const).map(([mode, label, Icon]) => (
+              {([['kanban', 'Kanban', Columns3], ['list', 'Lista', List], ...((role === 'admin' || role === 'sales') ? [['origins', 'Origens', BarChart3] as const] : [])] as const).map(([mode, label, Icon]) => (
                 <button
                   key={mode}
                   type="button"
@@ -205,7 +207,7 @@ export default function CrmPage() {
         </div>
       )}
 
-      <CrmBoard ctx={ctx} />
+      {viewMode === 'origins' ? <CrmOriginsPanel /> : <CrmBoard ctx={ctx} />}
 
       <QuickCreateLeadDialog ctx={ctx} />
 
