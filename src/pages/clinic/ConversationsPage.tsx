@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { ArrowLeft, ExternalLink, MessageCircle, Search } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -88,7 +89,7 @@ export default function ConversationsPage() {
             </div>
           </div>
           {isLoading ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p>
+            <PageState kind="loading" />
           ) : filtered.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">{conversations?.length ? 'Nada encontrado.' : 'Nenhuma conversa ainda. Quando alguém mandar mensagem, aparece aqui.'}</p>
           ) : (

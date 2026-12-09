@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
+import { PageState } from '@/components/ui/page-state';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { endOfMonth, format, parseISO } from 'date-fns';
@@ -148,7 +149,7 @@ export default function ReceiptsByMethodPage() {
       </CardContent></Card>
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Carregando…</p>
+        <PageState kind="loading" />
       ) : summary.methods.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Nenhum recebimento em {monthLabel(month).toLowerCase()}.</p>
       ) : (

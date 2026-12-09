@@ -4730,6 +4730,14 @@ export type Database = {
       }
     }
     Functions: {
+      global_search: {
+        Args: { p_query: string; p_limit?: number }
+        Returns: { kind: string; id: string; title: string; subtitle: string; url: string }[]
+      }
+      clinic_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: { code: string; total: number; url: string }[]
+      }
       update_appointment_details: {
         Args: { p_appointment_id: string; p_treatment_id: string | null; p_appointment_type: string; p_duration_minutes: number; p_notes: string | null }
         Returns: Json

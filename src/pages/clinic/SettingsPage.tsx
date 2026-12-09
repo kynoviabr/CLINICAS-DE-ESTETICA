@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SettingsNav from '@/components/settings/SettingsNav';
 import WhatsappConnectCard from '@/components/whatsapp/WhatsappConnectCard';
 import AuraInfoCard from '@/components/whatsapp/AuraInfoCard';
 import ServiceSettingsTab from '@/components/settings/ServiceSettingsTab';
@@ -260,26 +261,12 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Configurações" description="Gerencie sua clínica" />
 
-      <Tabs value={activeSettingsTab} onValueChange={setSettingsTab} className="space-y-4">
-        <TabsList className="!h-auto min-h-10 w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="general"><Settings className="w-4 h-4 mr-1" />Geral</TabsTrigger>
-          <TabsTrigger value="branding"><Palette className="w-4 h-4 mr-1" />Branding</TabsTrigger>
-          {show('roles') && <TabsTrigger value="roles"><Briefcase className="w-4 h-4 mr-1" />Cargos</TabsTrigger>}
-          {show('entities') && <TabsTrigger value="entities"><Building2 className="w-4 h-4 mr-1" />Conselhos</TabsTrigger>}
-          <TabsTrigger value="categories"><Tags className="w-4 h-4 mr-1" />Categorias</TabsTrigger>
-          {show('costs') && <TabsTrigger value="costs"><DollarSign className="w-4 h-4 mr-1" />Insumos e produtos</TabsTrigger>}
-          <TabsTrigger value="team"><Lock className="w-4 h-4 mr-1" />Segurança e Acesso</TabsTrigger>
-          <TabsTrigger value="professionals"><UserCog className="w-4 h-4 mr-1" />Profissionais</TabsTrigger>
-          <TabsTrigger value="treatments"><Stethoscope className="w-4 h-4 mr-1" />Tratamentos</TabsTrigger>
-          <TabsTrigger value="atendimento"><Clock className="w-4 h-4 mr-1" />Atendimento</TabsTrigger>
-          <TabsTrigger value="pagamentos"><QrCode className="w-4 h-4 mr-1" />Pagamentos</TabsTrigger>
-          {role === 'admin' && <TabsTrigger value="contract-template"><FileText className="w-4 h-4 mr-1" />Contrato Padrão</TabsTrigger>}
-          <TabsTrigger value="anamnese"><ClipboardList className="w-4 h-4 mr-1" />Anamnese</TabsTrigger>
-          {show('crm-kanban') && <TabsTrigger value="crm-kanban"><Settings className="w-4 h-4 mr-1" />CRM Kanban</TabsTrigger>}
-          {show('goals') && <TabsTrigger value="goals"><Target className="w-4 h-4 mr-1" />Metas</TabsTrigger>}
-          <TabsTrigger value="parameters"><SlidersHorizontal className="w-4 h-4 mr-1" />Parâmetros</TabsTrigger>
-          {role === 'admin' && <TabsTrigger value="whatsapp"><MessageCircle className="w-4 h-4 mr-1" />WhatsApp</TabsTrigger>}
-        </TabsList>
+      <Tabs value={activeSettingsTab} onValueChange={setSettingsTab} className="space-y-4 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <SettingsNav
+          value={activeSettingsTab}
+          onChange={setSettingsTab}
+          isVisible={(t) => (t === 'contract-template' || t === 'whatsapp' ? role === 'admin' : show(t))}
+        />
 
         {role === 'admin' && (
           <TabsContent value="whatsapp">

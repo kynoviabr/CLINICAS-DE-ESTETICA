@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { format } from 'date-fns';
 import { ArrowLeft, ChevronLeft, ChevronRight, FileSpreadsheet, FileText } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
@@ -93,7 +94,7 @@ export default function DrePage() {
         )}
 
         {isLoading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Carregando…</p>
+          <PageState kind="loading" />
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full min-w-[640px] text-sm">

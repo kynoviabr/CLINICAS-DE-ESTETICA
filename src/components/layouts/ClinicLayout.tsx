@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ClinicSidebar from './ClinicSidebar';
+import QueryErrorNotice from '@/components/QueryErrorNotice';
 import { PATH_PERMISSION_MAP } from '@/lib/accessPermissions';
 import { useAccessControl } from '@/hooks/useAccessControl';
 
@@ -32,6 +33,7 @@ export default function ClinicLayout() {
       <ClinicSidebar />
       <main className="lg:ml-[220px] min-h-screen pt-[calc(56px+env(safe-area-inset-top))] pb-[calc(64px+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0">
         <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-8 lg:px-8 lg:py-8 2xl:px-10">
+          <QueryErrorNotice />
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>

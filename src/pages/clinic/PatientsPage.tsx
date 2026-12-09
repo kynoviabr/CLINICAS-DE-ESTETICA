@@ -376,6 +376,16 @@ export default function PatientsPage() {
     setDialogOpen(true);
   };
 
+  // ?openNew=1 (ação rápida da busca) abre o cadastro.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('openNew') !== '1') return;
+    params.delete('openNew');
+    window.history.replaceState(null, '', `${window.location.pathname}${params.toString() ? `?${params}` : ''}`);
+    openNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.full_name.trim()) {

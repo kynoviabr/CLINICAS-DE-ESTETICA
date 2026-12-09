@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
+import { PageState } from '@/components/ui/page-state';
 import { BreakdownBars } from '@/components/finance/BreakdownBars';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -196,7 +197,7 @@ export default function ExpensesPage() {
 
       <Card className="shadow-card"><CardContent className="p-0">
         {isLoading ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p>
+          <PageState kind="loading" />
         ) : expenses.length === 0 ? (
           <div className="p-8 text-center">
             <p className="font-medium">Nenhuma despesa em {monthLabel(month).toLowerCase()}</p>
