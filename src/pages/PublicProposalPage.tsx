@@ -406,6 +406,8 @@ export default function PublicProposalPage() {
               {showAccept ? (
                 <AcceptForm
                   identityCheck={proposal.identity_check}
+                  signerName={patient?.full_name || ''}
+                  clinicPhone={clinic.phone}
                   agreeText={`Li e aceito a proposta nº ${proposal.proposal_number}, no valor de ${formatBRL(finalTotal)}, com os tratamentos e condições acima.`}
                   buttonLabel="Aceitar proposta"
                   busy={accepting}

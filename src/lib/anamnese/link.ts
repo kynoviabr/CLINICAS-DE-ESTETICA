@@ -19,5 +19,5 @@ export function anamneseLinkMessage(fullName: string, clinicName: string | undef
       ? `sua ficha de anamnese ${names[0]}`
       : 'sua ficha de anamnese';
   const time = names.length > 1 ? 'leva poucos minutos' : 'leva uns 5 minutos';
-  return `Olá${first ? `, ${first}` : ''}! Aqui é da ${clinicName || 'clínica'}. Para agilizar seu atendimento, preencha ${what} pelo link abaixo (${time}). Vai pedir sua data de nascimento para confirmar que é você.\n\n${url}\n\nO link é pessoal e vale por 7 dias.`;
+  return `Olá${first ? `, ${first}` : ''}! Aqui é da ${clinicName || 'clínica'}. Para agilizar seu atendimento, preencha ${what} pelo link abaixo (${time}). Para sua segurança, vamos pedir para confirmar seu número de WhatsApp.\n\n${url}\n\nO link é pessoal e vale por 7 dias.`;
 }

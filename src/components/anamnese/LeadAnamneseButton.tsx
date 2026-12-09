@@ -19,10 +19,10 @@ type Props = {
 };
 
 /**
- * "Enviar Anamnese" para lead ou paciente. Lead com cadastro preenchido vira paciente no clique
+ * "Enviar Anamnese" para lead ou paciente. O lead vira paciente no clique, mesmo sem cadastro preenchido
  * (ou é ligado à paciente de mesmo CPF/telefone) e a janela da anamnese já abre.
  */
-export function LeadAnamneseButton({ leadId, patientId, signupCompletedAt, clinicName, treatmentId, className, onPatient }: Props) {
+export function LeadAnamneseButton({ leadId, patientId, clinicName, treatmentId, className, onPatient }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [converting, setConverting] = useState(false);
@@ -43,10 +43,10 @@ export function LeadAnamneseButton({ leadId, patientId, signupCompletedAt, clini
     );
   }
 
-  if (!leadId || !signupCompletedAt) {
+  if (!leadId) {
     return (
       <BrandButton type="button" size="sm" variant="outline" disabled className={className}
-        title={leadId ? 'Aguardando a cliente preencher o cadastro. Envie o link de cadastro primeiro.' : 'Vincule a um paciente para enviar a anamnese'}>
+        title="Vincule a um paciente para enviar a anamnese">
         <FileText className="w-4 h-4 mr-1" /> Enviar Anamnese
       </BrandButton>
     );

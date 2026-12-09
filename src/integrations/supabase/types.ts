@@ -4906,7 +4906,7 @@ export type Database = {
         Returns: Json
       }
       sign_public_contract: {
-        Args: { p_full_name: string; p_identity: string; p_token: string }
+        Args: { p_cpf: string; p_full_name: string; p_identity: string; p_token: string }
         Returns: Json
       }
       create_portal_link: {
@@ -5001,12 +5001,14 @@ export type Database = {
         Args: { p_proposal_id: string }
         Returns: number
       }
-      anamnese_link_open: {
-        Args: { p_birth_date: string; p_token: string }
-        Returns: Json
-      }
-      anamnese_link_submit: {
-        Args: { p_birth_date: string; p_form_data: Json; p_token: string }
+      anamnese_link_open:
+        | { Args: { p_birth_date: string; p_token: string }; Returns: Json }
+        | { Args: { p_token: string; p_whatsapp: string }; Returns: Json }
+      anamnese_link_submit:
+        | { Args: { p_birth_date: string; p_form_data: Json; p_token: string }; Returns: Json }
+        | { Args: { p_form_data: Json; p_token: string; p_whatsapp: string }; Returns: Json }
+      anamnese_link_info: {
+        Args: { p_token: string }
         Returns: Json
       }
       ensure_recurring_expenses: {

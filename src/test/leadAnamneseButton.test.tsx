@@ -13,8 +13,13 @@ import { LeadAnamneseButton } from '@/components/anamnese/LeadAnamneseButton';
 const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe('Enviar Anamnese para lead', () => {
-  it('desativado enquanto a cliente não preencheu o cadastro', () => {
+  it('sem cadastro preenchido também envia (sem trava)', () => {
     wrap(<LeadAnamneseButton leadId="l1" patientId={null} signupCompletedAt={null} />);
+    expect(screen.getByRole('button', { name: /Enviar Anamnese/ })).toBeEnabled();
+  });
+
+  it('sem lead nem paciente: desativado', () => {
+    wrap(<LeadAnamneseButton leadId={null} patientId={null} />);
     expect(screen.getByRole('button', { name: /Enviar Anamnese/ })).toBeDisabled();
   });
 

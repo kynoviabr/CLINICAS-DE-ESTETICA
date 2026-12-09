@@ -43,10 +43,10 @@ export default function PublicContractPage({ copy = false }: { copy?: boolean })
 
   const html = useMemo(() => sanitizeContractTemplate(data?.html || ''), [data?.html]);
 
-  const sign = async (fullName: string, identity: string) => {
+  const sign = async (fullName: string, identity: string, cpf: string) => {
     setBusy(true);
     setSignError('');
-    const { data: r, error: e } = await supabase.rpc('sign_public_contract', { p_token: token, p_full_name: fullName, p_identity: identity });
+    const { data: r, error: e } = await supabase.rpc('sign_public_contract', { p_token: token, p_full_name: fullName, p_identity: identity, p_cpf: cpf });
     setBusy(false);
     const res = r as { ok?: boolean; reason?: string; attempts_left?: number; document_hash?: string } | null;
     if (e || !res?.ok) { setSignError(signingError(res?.reason, res?.attempts_left)); return; }
@@ -105,6 +105,9 @@ export default function PublicContractPage({ copy = false }: { copy?: boolean })
             <p className="flex items-center gap-2 text-base font-bold text-slate-900"><FileSignature className="h-5 w-5" style={{ color }} /> Assinar contrato</p>
             <AcceptForm
               identityCheck={data.identity_check}
+              signerName={data.patient_name}
+              requireCpf
+              clinicPhone={data.clinic.phone}
               agreeText={`Li todo o contrato nº ${data.contract_number} e concordo com os termos. Esta assinatura eletrônica tem a mesma validade da minha assinatura no papel.`}
               buttonLabel="Assinar contrato"
               busy={busy}

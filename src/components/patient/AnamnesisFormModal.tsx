@@ -43,6 +43,8 @@ interface AnamnesisFormProps {
   chosen?: { general: boolean; templates: AnamneseTemplate[] };
   /** Envio pela página da paciente (no lugar de gravar direto no banco). */
   onSubmitForm?: (formData: Json) => Promise<void>;
+  /** Nome do cadastro: assina por ela, sem digitar (página do link). */
+  signerName?: string;
 }
 
 interface FormData {
@@ -251,13 +253,13 @@ function TreatmentQuestion({ id, text, type, answer, onChange }: {
 
 type Section = { key: string; label: string; icon: LucideIcon; template?: AnamneseTemplate };
 
-export default function AnamnesisFormModal({ open, onOpenChange, patientId, clinicId, validityDays, patientName, variant = 'dialog', chosen: chosenProp, onSubmitForm }: AnamnesisFormProps) {
+export default function AnamnesisFormModal({ open, onOpenChange, patientId, clinicId, validityDays, patientName, variant = 'dialog', chosen: chosenProp, onSubmitForm, signerName }: AnamnesisFormProps) {
   const isPage = variant === 'page';
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<FormData>(emptyForm);
+  const [form, setForm] = useState<FormData>(() => (signerName ? { ...emptyForm, consent: { ...emptyForm.consent, signature_name: signerName } } : emptyForm));
 
   // O que vai ser preenchido. Na janela interna, a Dra escolhe primeiro (mesma lista do envio por link).
   const [chosenLocal, setChosenLocal] = useState<{ general: boolean; templates: AnamneseTemplate[] } | null>(null);
@@ -275,7 +277,7 @@ export default function AnamnesisFormModal({ open, onOpenChange, patientId, clin
   const [introAccepted, setIntroAccepted] = useState(false);
 
   const reset = () => {
-    setForm(emptyForm);
+    setForm(signerName ? { ...emptyForm, consent: { ...emptyForm.consent, signature_name: signerName } } : emptyForm);
     setTreatmentAnswers({});
     setRiskAck({});
     setIntroAccepted(false);
@@ -284,7 +286,7 @@ export default function AnamnesisFormModal({ open, onOpenChange, patientId, clin
     setStep(0);
   };
   // Ao fechar a janela interna, recomeça do zero na próxima vez.
-  useEffect(() => { if (!open && !isPage) reset(); }, [open, isPage]);
+  useEffect(() => { if (!open && !isPage) reset(); }, [open, isPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sections = useMemo<Section[]>(() => {
     const list: Section[] = [];
@@ -701,7 +703,13 @@ export default function AnamnesisFormModal({ open, onOpenChange, patientId, clin
                 />
               </>
             )}
-            {isPage && (
+            {isPage && signerName && (
+              <div className="rounded-xl border border-border/60 bg-card/60 p-4 space-y-1">
+                <Label>Assinando como</Label>
+                <p className="text-base font-semibold">{signerName}</p>
+              </div>
+            )}
+            {isPage && !signerName && (
               <div className="rounded-xl border border-border/60 bg-card/60 p-4 space-y-2">
                 <Label>Assinatura: digite seu nome completo *</Label>
                 <Input

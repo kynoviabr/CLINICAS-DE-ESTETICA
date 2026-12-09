@@ -19,7 +19,7 @@ type LinkStatus = {
 };
 
 const MESSAGES: Record<Exclude<LinkStatus['status'], 'ok'>, string> = {
-  used: 'Seu cadastro já foi enviado. Obrigada!',
+  used: 'Este link já foi usado: seu cadastro já está na clínica. Obrigada!',
   expired: 'Este link venceu. Peça um novo à clínica pelo WhatsApp.',
   invalid: 'Link inválido. Confira se abriu o endereço completo.',
 };
