@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { groupNav, isNavActive } from '@/lib/ux/navGroups';
+import GlobalSearch from '@/components/GlobalSearch';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, FileText, ClipboardList,
   CalendarDays, Activity, Camera, MessageSquare, Settings, LogOut,
-  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, Receipt, MessageCircle, Bot, HeartHandshake } from 'lucide-react';
+  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, Receipt, MessageCircle, Bot, HeartHandshake, Sun, ChevronDown, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBranding } from '@/contexts/BrandingContext';
@@ -26,6 +28,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  { to: '/clinic/meu-dia', icon: Sun, label: 'Meu dia', roles: ['admin', 'receptionist', 'professional', 'sales'], permissionKey: 'dashboard.view' },
   { to: '/clinic', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin', 'receptionist', 'professional', 'sales'], permissionKey: 'dashboard.view' },
   { to: '/clinic/appointments', icon: CalendarDays, label: 'Agenda', roles: ['admin', 'receptionist', 'professional'], permissionKey: 'appointments.view' },
   { to: '/clinic/crm', icon: KanbanSquare, label: 'CRM', roles: ['admin', 'receptionist', 'sales'], permissionKey: 'crm.view' },
@@ -67,6 +70,8 @@ export default function ClinicSidebar() {
   const { isEnabled } = useClinicFeatures();
   const filteredNav = navItems.filter((item) => {
     if (!role || !item.roles.includes(role as AppRole)) return false;
+    // No plano enxuto o início (/clinic) já é o Meu dia.
+    if (item.to === '/clinic/meu-dia' && lean) return false;
     // Funcionalidades que a clínica pode desligar em Configurações.
     if (item.to === '/clinic/financeiro' && !isEnabled('finance')) return false;
     if (item.to === '/clinic/estoque' && !isEnabled('stock')) return false;
@@ -75,6 +80,46 @@ export default function ClinicSidebar() {
     if (accessLoading) return false;
     return has(item.permissionKey);
   });
+
+  const { top, sections } = groupNav(filteredNav);
+  const [closed, setClosed] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('klinova.menu.fechadas') || '[]'); } catch { return []; }
+  });
+  const toggleSection = (id: string) => {
+    const next = closed.includes(id) ? closed.filter((c) => c !== id) : [...closed, id];
+    setClosed(next);
+    try { localStorage.setItem('klinova.menu.fechadas', JSON.stringify(next)); } catch { /* sem armazenamento: só nesta tela */ }
+  };
+  const searchPages = filteredNav.map(({ to, icon, label }) => ({ to, icon, label: to === '/clinic' && lean ? 'Meu dia' : label }));
+  const canCreate = {
+    appointment: filteredNav.some((i) => i.to === '/clinic/appointments') && role !== 'professional',
+    patient: filteredNav.some((i) => i.to === '/clinic/patients') && role !== 'professional',
+    proposal: filteredNav.some((i) => i.to === '/clinic/proposals'),
+  };
+
+  const renderLink = ({ to, icon: Icon, label: rawLabel }: NavItem) => {
+    const label = to === '/clinic' && lean ? 'Meu dia' : rawLabel;
+    const isActive = isNavActive(location.pathname, to);
+    return (
+      <NavLink
+        key={to}
+        to={to}
+        onClick={() => setOpen(false)}
+        className={cn(
+          'group relative flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium transition-all duration-150 ease-stripe',
+          isActive
+            ? 'bg-[hsl(var(--primary)/0.22)] text-white'
+            : 'text-white/70 hover:bg-white/5 hover:text-white'
+        )}
+      >
+        {isActive && (
+          <span aria-hidden="true" className="absolute right-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary" />
+        )}
+        <Icon className={cn('w-4 h-4 shrink-0', isActive && 'text-white')} />
+        <span className="truncate">{label}</span>
+      </NavLink>
+    );
+  };
 
   // Abas do celular: as 4 telas mais usadas que a pessoa pode ver; o resto fica em "Mais".
   const TAB_ORDER = ['/clinic', '/clinic/appointments', '/clinic/patients', '/clinic/conversas', '/clinic/crm', '/clinic/proposals'];
@@ -101,7 +146,18 @@ export default function ClinicSidebar() {
               {planName && <p className="text-[10px] font-medium uppercase tracking-wider text-white/50">Plano {planName}</p>}
             </div>
           </div>
-          <NotificationBell />
+          <div className="flex items-center">
+            <GlobalSearch
+              pages={searchPages}
+              canCreate={canCreate}
+              trigger={(openSearch) => (
+                <button type="button" onClick={openSearch} aria-label="Buscar" className="rounded-lg p-2 text-white/80 hover:bg-white/10">
+                  <Search className="h-5 w-5" />
+                </button>
+              )}
+            />
+            <NotificationBell />
+          </div>
         </div>
       </div>
 
@@ -172,33 +228,48 @@ export default function ClinicSidebar() {
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
-          {filteredNav.map(({ to, icon: Icon, label: rawLabel }) => {
-            const label = to === '/clinic' && lean ? 'Meu dia' : rawLabel;
-            const isActive = location.pathname === to || (to !== '/clinic' && location.pathname.startsWith(to));
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  'group relative flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium transition-all duration-150 ease-stripe',
-                  isActive
-                    ? 'bg-[hsl(var(--primary)/0.22)] text-white'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
-                )}
+        {/* Busca e avisos (computador) */}
+        <div className="hidden lg:flex items-center gap-1 px-3 pt-3">
+          <GlobalSearch
+            hotkey
+            pages={searchPages}
+            canCreate={canCreate}
+            trigger={(openSearch) => (
+              <button
+                type="button"
+                onClick={openSearch}
+                className="flex flex-1 items-center gap-2 rounded-btn bg-white/5 px-2.5 py-1.5 text-[12px] text-white/60 hover:bg-white/10 hover:text-white"
               >
-                {/* Active indicator: 2px right border */}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary"
-                  />
-                )}
-                <Icon className={cn('w-4 h-4 shrink-0', isActive && 'text-white')} />
-                <span className="truncate">{label}</span>
-              </NavLink>
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="flex-1 text-left">Buscar</span>
+                <kbd className="rounded bg-white/10 px-1 text-[10px]">Ctrl K</kbd>
+              </button>
+            )}
+          />
+          <div className="text-white/70 [&_button]:text-white/70 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+            <NotificationBell />
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5" aria-label="Menu">
+          {top.map(renderLink)}
+          {sections.map((sec) => {
+            const hasActive = sec.items.some((i) => isNavActive(location.pathname, i.to));
+            const isOpen = hasActive || !closed.includes(sec.id);
+            return (
+              <div key={sec.id} className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => toggleSection(sec.id)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/45 hover:text-white/80"
+                >
+                  {sec.label}
+                  <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !isOpen && '-rotate-90')} aria-hidden="true" />
+                </button>
+                {isOpen && <div className="space-y-0.5">{sec.items.map(renderLink)}</div>}
+              </div>
             );
           })}
         </nav>

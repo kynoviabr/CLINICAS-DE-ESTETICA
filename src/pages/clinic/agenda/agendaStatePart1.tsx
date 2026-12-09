@@ -23,7 +23,11 @@ export function useAgendaStatePart1() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => {
+    // ?data=AAAA-MM-DD (vem da busca e do sino) abre a agenda nesse dia.
+    const d = new URLSearchParams(window.location.search).get('data');
+    return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date();
+  });
   const [viewMode, setViewMode] = useUrlState<ViewMode>('visao', 'month', ['month', 'week', 'day']);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewAppt, setViewAppt] = useState<AppointmentRow | null>(null);

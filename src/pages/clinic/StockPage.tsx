@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PageState } from '@/components/ui/page-state';
 import { format, parseISO } from 'date-fns';
 import { AlertTriangle, ArrowDownToLine, History, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -216,7 +217,7 @@ export default function StockPage() {
       <Card className="shadow-card">
         <CardContent className="p-0">
           {stock.isLoading ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p>
+            <PageState kind="loading" />
           ) : stock.materials.length === 0 ? (
             <div className="p-8 text-center">
               <p className="font-medium">Nenhum material cadastrado</p>

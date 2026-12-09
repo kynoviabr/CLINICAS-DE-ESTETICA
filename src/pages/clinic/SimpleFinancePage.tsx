@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ChevronLeft, ChevronRight, FileBarChart, Wallet, MessageCircle, Pencil, Receipt, RotateCcw, Target } from 'lucide-react';
@@ -241,7 +242,7 @@ export default function SimpleFinancePage() {
               </div>
             )
           ) : isLoading ? (
-            <p className="p-4 text-sm text-muted-foreground">Carregando...</p>
+            <PageState kind="loading" />
           ) : current.length === 0 && (list !== 'recebidas' || monthDeposits.length === 0) ? (
             <p className="p-4 text-sm text-muted-foreground">
               {list === 'atrasadas' ? 'Nenhuma parcela atrasada.' : list === 'receber' ? 'Nada a receber neste mês a partir de hoje.' : 'Nenhum recebimento neste mês ainda.'}

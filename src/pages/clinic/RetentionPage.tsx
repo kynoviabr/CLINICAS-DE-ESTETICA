@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cake, Check, Gift, Hourglass, Info, MessageCircle, PackageCheck, Phone, RefreshCw, Sparkles, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -148,7 +149,7 @@ export default function RetentionPage() {
               </p>
 
               {isLoading ? (
-                <Card className="shadow-card"><CardContent className="p-6 text-sm text-muted-foreground">Carregando…</CardContent></Card>
+                <Card className="shadow-card"><CardContent className="p-0"><PageState kind="loading" /></CardContent></Card>
               ) : list.length === 0 ? (
                 <Card className="shadow-card">
                   <CardContent className="flex flex-col items-center gap-2 px-6 py-10 text-center">

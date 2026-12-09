@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -100,7 +101,7 @@ export default function CashFlowPage() {
       </div>
 
       <Card className="shadow-card"><CardContent className="overflow-x-auto p-0">
-        {isLoading ? <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p> : rows.length === 0 ? (
+        {isLoading ? <PageState kind="loading" /> : rows.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">Sem entradas ou saídas neste período.</p>
         ) : (
           <table className="w-full min-w-[640px] text-sm">
