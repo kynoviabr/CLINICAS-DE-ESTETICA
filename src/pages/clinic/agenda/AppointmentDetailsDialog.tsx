@@ -20,6 +20,7 @@ import { AppointmentDepositPanel } from '@/components/deposits/AppointmentDeposi
 import type { AgendaPageController } from './useAgendaPage';
 import { EditAppointmentDialog } from './EditAppointmentDialog';
 import { AppointmentAudit } from './AppointmentAudit';
+import { AftercareDialog } from '@/components/aftercare/AftercareDialog';
 
 export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController }) {
   const { clinicName } = useBranding();
@@ -27,6 +28,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [editOpen, setEditOpen] = useState(false);
+  const [aftercareFor, setAftercareFor] = useState<string | null>(null);
 
   const {
     navigate,
@@ -49,6 +51,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
     reassignProfessionalMutation,
     updateAppointmentNoteMutation,
     openProposalFromEvaluation,
+    clinicId,
   } = ctx;
 
   useEffect(() => {
@@ -350,9 +353,27 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                     <Check className="w-4 h-4" /> Iniciar atendimento
                   </BrandButton>
                 )}
-                {viewAppt.status === 'in_progress' && (
+                {viewAppt.status === 'in_progress' && viewAppt.patient_id && (
+                  <>
+                    <BrandButton size="sm" onClick={() => {
+                      const apptId = viewAppt.id;
+                      updateStatusMutation.mutate({ id: apptId, status: 'completed' }, { onSuccess: () => setAftercareFor(apptId) });
+                    }}>
+                      <MessageCircle className="w-4 h-4" /> Concluir e enviar cuidados
+                    </BrandButton>
+                    <BrandButton size="sm" variant="outline" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'completed' })}>
+                      <Check className="w-4 h-4" /> Só concluir
+                    </BrandButton>
+                  </>
+                )}
+                {viewAppt.status === 'in_progress' && !viewAppt.patient_id && (
                   <BrandButton size="sm" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'completed' })}>
                     <Check className="w-4 h-4" /> Concluir atendimento
+                  </BrandButton>
+                )}
+                {viewAppt.status === 'completed' && viewAppt.patient_id && (
+                  <BrandButton size="sm" variant="outline" onClick={() => setAftercareFor(viewAppt.id)}>
+                    <MessageCircle className="w-4 h-4" /> Enviar cuidados
                   </BrandButton>
                 )}
                 {viewAppt.appointment_type === 'evaluation' && viewAppt.status === 'in_progress' && (
@@ -414,6 +435,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
           treatmentName: (viewAppt.treatments as { name?: string | null } | null)?.name ?? null,
         } : null}
       />
+      <AftercareDialog appointmentId={aftercareFor} clinicId={clinicId ?? null} onClose={() => setAftercareFor(null)} />
     </Dialog>
   );
 }

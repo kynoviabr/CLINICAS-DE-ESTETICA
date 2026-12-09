@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { AlertTriangle, Camera, ClipboardList, FileText, Plus, Search, Trash2, PackageSearch, EyeOff, PenLine } from 'lucide-react';
+import { AlertTriangle, MessageCircle, HeartHandshake, Camera, ClipboardList, FileText, Plus, Search, Trash2, PackageSearch, EyeOff, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SendAnamneseLink } from '@/components/anamnese/SendAnamneseLink';
+import { AftercareDialog } from '@/components/aftercare/AftercareDialog';
 import { withSignedUrls } from '@/lib/photos/sign';
 import {
   CHART_KINDS, UNITS, chartError, cleanProcedures, expiredMessage, expiryExpired, expiryValid, maskExpiry, procedureLine,
@@ -83,10 +84,44 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
 
   const [lotOpen, setLotOpen] = useState(false);
 
+  // Pós-sessão: atendimento de hoje ainda aberto → "Concluir e enviar cuidados".
+  const [aftercareFor, setAftercareFor] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const { data: openToday } = useQuery({
+    queryKey: ['chart-open-today', patientId],
+    queryFn: async () => {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      const end = new Date(start); end.setDate(end.getDate() + 1);
+      const { data } = await supabase.from('appointments').select('id, start_time, treatments(name)')
+        .eq('patient_id', patientId).in('status', ['scheduled', 'confirmed', 'in_progress'])
+        .gte('start_time', start.toISOString()).lt('start_time', end.toISOString()).order('start_time').limit(1).maybeSingle();
+      return (data ?? null) as unknown as { id: string; start_time: string; treatments: { name: string } | null } | null;
+    },
+  });
+  const finishAndSend = async () => {
+    if (!openToday) return;
+    setFinishing(true);
+    const { error } = await supabase.from('appointments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', openToday.id);
+    setFinishing(false);
+    if (error) { toast.error('Não foi possível concluir o atendimento.'); return; }
+    queryClient.invalidateQueries({ queryKey: ['chart-open-today', patientId] });
+    queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    setAftercareFor(openToday.id);
+  };
+
   return (
     <div className="space-y-4">
       <AlertCard chart={chart} isLoading={isLoading} isError={isError} patientId={patientId} clinicName={clinicName}
         onOpenAnamnese={() => onOpenTab('anamnese')} />
+
+      {openToday && (
+        <Card>
+          <CardContent className="p-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <p className="text-sm">Atendimento de hoje {format(new Date(openToday.start_time), 'HH:mm')}{openToday.treatments?.name ? ` · ${openToday.treatments.name}` : ''}</p>
+            <Button onClick={finishAndSend} disabled={finishing}><MessageCircle className="w-4 h-4 mr-1" />{finishing ? 'Concluindo…' : 'Concluir e enviar cuidados'}</Button>
+          </CardContent>
+        </Card>
+      )}
 
       {!alertOnly && chart?.full && (
         <>
@@ -148,6 +183,7 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
       </Dialog>
 
       <LotSearchDialog open={lotOpen} onOpenChange={setLotOpen} />
+      <AftercareDialog appointmentId={aftercareFor} clinicId={clinicId} onClose={() => setAftercareFor(null)} />
     </div>
   );
 }
@@ -404,6 +440,19 @@ function TimelineItem({ item, isAdmin, onCorrect, onHide, onOpenTab }: {
         <p className="text-xs text-muted-foreground">{fmt(item.at, false)} · Medida</p>
         <p className="text-sm mt-1">{item.metric_type}: {String(item.value).replace('.', ',')} {item.unit}{item.notes ? ` · ${item.notes}` : ''}</p>
         <Button variant="link" size="sm" className="h-7 px-0" onClick={() => onOpenTab('evolution')}>Ver evolução</Button>
+      </li>
+    );
+  }
+  if (item.kind === 'aftercare') {
+    return (
+      <li className="rounded-md border p-3">
+        <p className="text-xs text-muted-foreground flex items-center gap-1">
+          <HeartHandshake className="w-3.5 h-3.5" />Cuidados enviados em {fmt(item.at)} · {item.author}{item.channel === 'copied' ? ' · texto copiado' : ''}
+        </p>
+        <details className="mt-1">
+          <summary className="text-sm cursor-pointer">Ver mensagem</summary>
+          <p className="text-sm whitespace-pre-wrap mt-1">{item.body}</p>
+        </details>
       </li>
     );
   }

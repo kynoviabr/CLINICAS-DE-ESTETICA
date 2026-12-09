@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Search, Edit, Stethoscope, Trash2, DollarSign, Copy } from 'lucide-react';
 import CombosTab from '@/components/treatments/CombosTab';
+import { AFTERCARE_DISCLAIMER, AFTERCARE_TEMPLATES } from '@/lib/aftercare/templates';
 import type { Tables } from '@/integrations/supabase/types';
 
 interface TreatmentForm {
@@ -39,6 +40,7 @@ interface TreatmentForm {
   requires_evaluation: boolean;
   ai_bookable: boolean;
   professional_ids: string[];
+  aftercare_text: string;
 }
 
 interface CostLineItem {
@@ -51,7 +53,7 @@ const emptyForm: TreatmentForm = {
   name: '', category_id: '', description: '', price: '',
   default_price: '', min_price: '', duration_minutes: '60', maintenance_days: '', num_sessions: '1',
   renewal_enabled: true, renewal_trigger_days: '7',
-  price_display: 'default', requires_evaluation: false, ai_bookable: true, professional_ids: [],
+  price_display: 'default', requires_evaluation: false, ai_bookable: true, professional_ids: [], aftercare_text: '',
 };
 
 const PRICE_DISPLAY_OPTIONS = [
@@ -180,6 +182,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
         renewal_trigger_days: Math.max(1, parseInt(data.renewal_trigger_days) || 7),
         price_display: data.price_display === 'default' ? null : data.price_display,
         requires_evaluation: data.requires_evaluation,
+        aftercare_text: data.aftercare_text.trim() ? data.aftercare_text.trim().slice(0, 2000) : null,
         ai_bookable: data.ai_bookable,
         clinic_id: clinicId!,
       };
@@ -256,6 +259,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
       renewal_enabled: t.renewal_enabled ?? true,
       renewal_trigger_days: String(t.renewal_trigger_days ?? 7),
       price_display: t.price_display || 'default',
+      aftercare_text: t.aftercare_text ?? '',
       requires_evaluation: !!t.requires_evaluation,
       ai_bookable: t.ai_bookable !== false,
       professional_ids: prosOf(t.id),
@@ -576,6 +580,18 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
                 <Input type="number" min={7} max={730} placeholder="Ex.: 120 para toxina. Vazio = sem manutenção" value={form.maintenance_days} onChange={e => setForm({ ...form, maintenance_days: e.target.value })} />
                 <p className="text-xs text-muted-foreground">Quando vencer, o paciente aparece em Retorno de pacientes para a equipe chamar.</p>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="aftercare-text">Cuidados pós-procedimento</Label>
+                <Select value="" onValueChange={(v) => setForm({ ...form, aftercare_text: AFTERCARE_TEMPLATES.find((t) => t.key === v)?.text ?? form.aftercare_text })}>
+                  <SelectTrigger className="w-40 h-8" aria-label="Usar modelo de cuidados"><SelectValue placeholder="Usar modelo" /></SelectTrigger>
+                  <SelectContent>{AFTERCARE_TEMPLATES.map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <Textarea id="aftercare-text" rows={5} maxLength={2000} placeholder="Um cuidado por linha. Vai na mensagem de agradecimento ao concluir a sessão." value={form.aftercare_text} onChange={e => setForm({ ...form, aftercare_text: e.target.value })} />
+              <p className="text-xs text-muted-foreground">{AFTERCARE_DISCLAIMER} Revise o modelo antes de usar.</p>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-3">
