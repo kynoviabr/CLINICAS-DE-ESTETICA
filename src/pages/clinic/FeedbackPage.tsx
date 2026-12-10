@@ -12,6 +12,9 @@ import { subDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import type { Tables } from '@/integrations/supabase/types';
+import { useUrlState } from '@/hooks/useUrlState';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SurveyFollowupList, SurveyReportPanel } from '@/components/survey/SurveyPanels';
 
 function isNegativeFeedback(f: Pick<Tables<'session_feedback'>, 'rating' | 'service_attention' | 'waiting_time'>): boolean {
   return f.rating <= 3 || (f.service_attention != null && f.service_attention <= 2) || (f.waiting_time != null && f.waiting_time <= 2);
@@ -21,6 +24,7 @@ export default function FeedbackPage() {
   const { clinicId } = useBranding();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [tab, setTab] = useUrlState<string>('aba', 'pesquisas', ['pesquisas', 'retorno', 'portal']);
 
   const { data: feedbacks = [], isLoading } = useQuery({
     queryKey: ['feedbacks', clinicId],
@@ -46,7 +50,16 @@ export default function FeedbackPage() {
 
   return (
     <div>
-      <PageHeader title="Avaliações pós-sessão" description="Acompanhe as avaliações enviadas pelos pacientes após cada sessão" />
+      <PageHeader title="Avaliações" description="Pesquisas de satisfação depois do tratamento e avaliações do Portal" />
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="pesquisas">Pesquisas</TabsTrigger>
+          <TabsTrigger value="retorno">Precisa de retorno</TabsTrigger>
+          <TabsTrigger value="portal">Portal</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pesquisas"><SurveyReportPanel /></TabsContent>
+        <TabsContent value="retorno"><SurveyFollowupList clinicId={clinicId} /></TabsContent>
+        <TabsContent value="portal">
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
@@ -142,6 +155,8 @@ export default function FeedbackPage() {
           })}
         </div>
       )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

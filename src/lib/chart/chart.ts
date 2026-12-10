@@ -25,6 +25,9 @@ export type ChartItem =
   | (Base & { kind: 'metric'; id: string; metric_type: string; value: number; unit: string; notes: string | null })
   | (Base & { kind: 'anamnese'; id: string; name: string })
   | (Base & { kind: 'aftercare'; id: string; channel: string; body: string; author: string; appointment_id: string | null })
+  | (Base & { kind: 'survey'; id: string; feeling: number; result: number; service: number; nps: number; comment: string | null;
+      had_reaction: boolean; reaction_text: string | null; is_low: boolean; treatment: string | null;
+      handled_at: string | null; handled_by: string | null; handled_note: string | null })
   | (Base & { kind: 'photos'; day: string; count: number; photos: { id: string; path: string; type: string }[] });
 
 export type ChartData = { alert: ChartAlert; full: boolean; items: ChartItem[]; has_more: boolean };

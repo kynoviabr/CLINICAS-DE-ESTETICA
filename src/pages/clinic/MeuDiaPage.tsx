@@ -25,6 +25,7 @@ import { formatBRL, whatsappLink } from '@/lib/proposals/sale';
 import { StockSummaryCard } from '@/components/stock/StockSummaryCard';
 import { AftercareFollowupsCard } from '@/components/aftercare/AftercareFollowupsCard';
 import { CrmFollowupsCard } from '@/components/crm/CrmFollowupsCard';
+import { SurveysToSendCard } from '@/components/survey/SurveysToSendCard';
 import { formatPhone } from '@/lib/patients/validation';
 import { buildEvaluationScheduleLink, lostReasons } from '@/lib/crm/model';
 import { errorMessage } from '@/lib/errors';
@@ -516,6 +517,7 @@ export default function MeuDiaPage() {
       </Card>
 
       <AftercareFollowupsCard clinicId={clinicId} />
+      {role !== 'sales' && <SurveysToSendCard clinicId={clinicId} />}
       {role !== 'professional' && <CrmFollowupsCard clinicId={clinicId} />}
 
       {/* Estoque e Contas a Pagar */}
