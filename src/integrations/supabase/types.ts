@@ -1064,6 +1064,100 @@ export type Database = {
         }
         Relationships: []
       }
+      satisfaction_surveys: {
+        Row: {
+          id: string
+          clinic_id: string
+          patient_id: string
+          appointment_id: string
+          treatment_id: string | null
+          professional_id: string | null
+          token_hash: string | null
+          created_at: string
+          due_at: string
+          sent_at: string | null
+          sent_by: string | null
+          sent_via: string | null
+          skipped_at: string | null
+          cancelled_at: string | null
+          answered_at: string | null
+          q_feeling: number | null
+          q_result: number | null
+          q_service: number | null
+          q_nps: number | null
+          comment: string | null
+          had_reaction: boolean
+          reaction_text: string | null
+          is_low: boolean
+          handled_at: string | null
+          handled_by: string | null
+          handled_by_name: string | null
+          handled_note: string | null
+        }
+        Insert: {
+          id?: string
+          clinic_id?: string
+          patient_id?: string
+          appointment_id?: string
+          treatment_id?: string | null
+          professional_id?: string | null
+          token_hash?: string | null
+          created_at?: string
+          due_at?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_via?: string | null
+          skipped_at?: string | null
+          cancelled_at?: string | null
+          answered_at?: string | null
+          q_feeling?: number | null
+          q_result?: number | null
+          q_service?: number | null
+          q_nps?: number | null
+          comment?: string | null
+          had_reaction?: boolean
+          reaction_text?: string | null
+          is_low?: boolean
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_by_name?: string | null
+          handled_note?: string | null
+        }
+        Update: {
+          id?: string
+          clinic_id?: string
+          patient_id?: string
+          appointment_id?: string
+          treatment_id?: string | null
+          professional_id?: string | null
+          token_hash?: string | null
+          created_at?: string
+          due_at?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_via?: string | null
+          skipped_at?: string | null
+          cancelled_at?: string | null
+          answered_at?: string | null
+          q_feeling?: number | null
+          q_result?: number | null
+          q_service?: number | null
+          q_nps?: number | null
+          comment?: string | null
+          had_reaction?: boolean
+          reaction_text?: string | null
+          is_low?: boolean
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_by_name?: string | null
+          handled_note?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "satisfaction_surveys_patient_id_fkey"; columns: ["patient_id"]; isOneToOne: false; referencedRelation: "patients"; referencedColumns: ["id"] },
+          { foreignKeyName: "satisfaction_surveys_treatment_id_fkey"; columns: ["treatment_id"]; isOneToOne: false; referencedRelation: "treatments"; referencedColumns: ["id"] },
+          { foreignKeyName: "satisfaction_surveys_professional_id_fkey"; columns: ["professional_id"]; isOneToOne: false; referencedRelation: "professionals"; referencedColumns: ["id"] },
+        ]
+      }
       aftercare_sends: {
         Row: { id: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id: string | null; sent_by: string | null; sent_by_name: string | null; sent_at: string; channel: string; body: string; followup_at: string | null; followup_sent_at: string | null; followup_cancelled_at: string | null }
         Insert: { id?: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id?: string | null; sent_by?: string | null; sent_by_name?: string | null; sent_at?: string; channel: string; body: string; followup_at?: string | null; followup_sent_at?: string | null; followup_cancelled_at?: string | null }
@@ -1089,6 +1183,10 @@ export type Database = {
         Row: {
           aftercare_followup_enabled: boolean
           aftercare_followup_text: string | null
+          survey_enabled: boolean
+          survey_default_days: number
+          survey_text: string | null
+          google_review_url: string | null
           accent_color: string | null
           address: string | null
           city: string | null
@@ -1116,6 +1214,10 @@ export type Database = {
         Insert: {
           aftercare_followup_enabled?: boolean
           aftercare_followup_text?: string | null
+          survey_enabled?: boolean
+          survey_default_days?: number
+          survey_text?: string | null
+          google_review_url?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -1142,6 +1244,10 @@ export type Database = {
         Update: {
           aftercare_followup_enabled?: boolean
           aftercare_followup_text?: string | null
+          survey_enabled?: boolean
+          survey_default_days?: number
+          survey_text?: string | null
+          google_review_url?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -4065,6 +4171,7 @@ export type Database = {
       treatments: {
         Row: {
           aftercare_text: string | null
+          survey_days: number | null
           category: string | null
           category_id: string | null
           clinic_id: string
@@ -4089,6 +4196,7 @@ export type Database = {
         }
         Insert: {
           aftercare_text?: string | null
+          survey_days?: number | null
           category?: string | null
           category_id?: string | null
           clinic_id: string
@@ -4113,6 +4221,7 @@ export type Database = {
         }
         Update: {
           aftercare_text?: string | null
+          survey_days?: number | null
           category?: string | null
           category_id?: string | null
           clinic_id?: string
@@ -4730,6 +4839,15 @@ export type Database = {
       }
     }
     Functions: {
+      survey_prepare: { Args: { p_survey_id: string; p_channel: string }; Returns: Json }
+      survey_skip: { Args: { p_survey_id: string }; Returns: undefined }
+      survey_handled: { Args: { p_survey_id: string; p_note: string }; Returns: undefined }
+      survey_public_get: { Args: { p_token: string }; Returns: Json }
+      survey_public_answer: {
+        Args: { p_token: string; p_feeling: number; p_result: number; p_service: number; p_nps: number; p_comment?: string | null; p_had_reaction?: boolean; p_reaction_text?: string | null }
+        Returns: Json
+      }
+      survey_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       global_search: {
         Args: { p_query: string; p_limit?: number }
         Returns: { kind: string; id: string; title: string; subtitle: string; url: string }[]

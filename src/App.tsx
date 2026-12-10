@@ -21,6 +21,7 @@ const PublicLeadSignupPage = lazy(() => import("./pages/PublicLeadSignupPage"));
 const PublicDepositPage = lazy(() => import("./pages/PublicDepositPage"));
 const PublicVerifyPage = lazy(() => import("./pages/PublicVerifyPage"));
 const PublicAppointmentPage = lazy(() => import("./pages/PublicAppointmentPage"));
+const PublicSurveyPage = lazy(() => import("./pages/PublicSurveyPage"));
 const PublicContractPage = lazy(() => import("./pages/PublicContractPage"));
 const PublicAmendmentPage = lazy(() => import("./pages/PublicAmendmentPage"));
 const PortalEntryPage = lazy(() => import("./pages/PortalEntryPage"));
@@ -90,6 +91,7 @@ const App = () => (
               <Route path="/verificar" element={<PublicVerifyPage />} />
               <Route path="/verificar/:code" element={<PublicVerifyPage />} />
               <Route path="/agendamento/:token" element={<PublicAppointmentPage />} />
+              <Route path="/pesquisa/:token" element={<PublicSurveyPage />} />
               <Route path="/contrato/:token" element={<PublicContractPage />} />
               <Route path="/contrato-copia/:token" element={<PublicContractPage copy />} />
               <Route path="/aditivo/:token" element={<PublicAmendmentPage />} />

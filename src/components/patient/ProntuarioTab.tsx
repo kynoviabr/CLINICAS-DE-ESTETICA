@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { AlertTriangle, MessageCircle, HeartHandshake, Camera, ClipboardList, FileText, Plus, Search, Trash2, PackageSearch, EyeOff, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -453,6 +455,27 @@ function TimelineItem({ item, isAdmin, onCorrect, onHide, onOpenTab }: {
           <summary className="text-sm cursor-pointer">Ver mensagem</summary>
           <p className="text-sm whitespace-pre-wrap mt-1">{item.body}</p>
         </details>
+      </li>
+    );
+  }
+  if (item.kind === 'survey') {
+    return (
+      <li className={cn('rounded-md border p-3', item.is_low && !item.handled_at && 'border-destructive/50 bg-destructive/5')}>
+        <p className="text-xs text-muted-foreground">
+          Pesquisa respondida em {fmt(item.at)}{item.treatment ? ` · ${item.treatment}` : ''}
+        </p>
+        {item.had_reaction && (
+          <p className="mt-1 text-sm font-semibold text-destructive">Relatou reação{item.reaction_text ? `: ${item.reaction_text}` : ''}</p>
+        )}
+        <p className="mt-1 text-sm">
+          Como está {item.feeling}/5 · Resultado {item.result}/5 · Atendimento {item.service}/5 · Indicação {item.nps}/10
+        </p>
+        {item.comment && <p className="mt-1 whitespace-pre-wrap text-sm">“{item.comment}”</p>}
+        {item.handled_at ? (
+          <p className="mt-1 text-xs text-muted-foreground">Retorno em {fmt(item.handled_at)} · {item.handled_by ?? 'Equipe'}: {item.handled_note}</p>
+        ) : item.is_low ? (
+          <Button variant="link" size="sm" className="h-7 px-0" asChild><Link to="/clinic/feedback?aba=retorno">Registrar retorno</Link></Button>
+        ) : null}
       </li>
     );
   }
