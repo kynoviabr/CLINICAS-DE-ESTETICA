@@ -48,13 +48,8 @@ type LeadRow = {
   proposals: { final_amount: number | null; status: string | null } | null;
 };
 
-const DONE_PREFIX = 'meudia-feito';
-const readDone = (key: string): string[] => {
-  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
-};
-const writeDone = (key: string, ids: string[]) => {
-  try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* sem armazenamento: só não lembra */ }
-};
+// Antes as tarefas feitas ficavam no navegador; agora ficam no banco (spec UX Fase 2 §4).
+const OLD_DONE_PREFIX = 'meudia-feito';
 
 const statusLabel = (s: string) => (s === 'confirmed' ? 'Confirmada' : s === 'completed' ? 'Atendida' : s === 'in_progress' ? 'Em atendimento' : s === 'no_show' ? 'Faltou' : 'A confirmar');
 
@@ -72,8 +67,27 @@ export default function MeuDiaPage() {
   const tomorrow = addDays(now, 1);
   const month = today.slice(0, 7);
   const { start: monthStart, end: monthEnd } = monthBounds(month);
-  const doneKey = `${DONE_PREFIX}-${clinicId}-${today}`;
-  const [done, setDone] = useState<string[]>(() => readDone(doneKey));
+  const { data: done = [] } = useQuery({
+    queryKey: ['meudia-done', clinicId, today],
+    enabled: !!clinicId,
+    queryFn: async () => {
+      // Uma vez só: leva ao banco o que estava no navegador e apaga de lá.
+      const oldKey = `${OLD_DONE_PREFIX}-${clinicId}-${today}`;
+      let old: string[] = [];
+      try { old = JSON.parse(localStorage.getItem(oldKey) || '[]'); } catch { old = []; }
+      if (old.length) {
+        const { error: importError } = await supabase.rpc('day_tasks_import', { p_task_keys: old, p_day: today });
+        if (!importError) {
+          try {
+            Object.keys(localStorage).filter((k) => k.startsWith(`${OLD_DONE_PREFIX}-`)).forEach((k) => localStorage.removeItem(k));
+          } catch { /* sem armazenamento */ }
+        }
+      }
+      const { data, error } = await supabase.from('day_task_done').select('task_key').eq('clinic_id', clinicId!).eq('done_on', today);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.task_key);
+    },
+  });
   const [newLeadOpen, setNewLeadOpen] = useState(false);
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', interest: '' });
   const [lostLead, setLostLead] = useState<LeadRow | null>(null);
@@ -256,10 +270,12 @@ export default function MeuDiaPage() {
 
   const refresh = () => ['meudia-appts', 'meudia-leads', 'meudia-proposals', 'crm-leads', 'proposals', 'meudia-expenses'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
-  const toggleDone = (id: string) => {
-    const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
-    setDone(next);
-    writeDone(doneKey, next);
+  const toggleDone = async (id: string) => {
+    const key = ['meudia-done', clinicId, today];
+    qc.setQueryData<string[]>(key, (cur = []) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    const { error } = await supabase.rpc('day_task_toggle', { p_task_key: id, p_day: today });
+    if (error) toast({ title: 'Não foi possível marcar a tarefa', variant: 'destructive' });
+    qc.invalidateQueries({ queryKey: key });
   };
 
   const run = async (key: string, fn: () => Promise<void>, ok?: string) => {

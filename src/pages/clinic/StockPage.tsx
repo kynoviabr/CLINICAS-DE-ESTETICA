@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageState } from '@/components/ui/page-state';
 import { format, parseISO } from 'date-fns';
 import { AlertTriangle, ArrowDownToLine, History, SlidersHorizontal } from 'lucide-react';
+import { DataTable } from '@/components/ui/data-table';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { paginate, sortRows } from '@/lib/table/tableState';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,6 +29,9 @@ const STATUS_STYLE: Record<ItemStatus, string> = {
   vai_faltar: 'bg-rose-50 text-rose-700',
   sem_controle: 'bg-muted text-muted-foreground',
 };
+
+const STOCK_SORTS = ['nome', 'saldo', 'minimo'] as const;
+type StockSort = (typeof STOCK_SORTS)[number];
 
 const toNumber = (v: string) => Number(v.replace(',', '.'));
 
@@ -57,6 +63,9 @@ export default function StockPage() {
 
   const rows: ItemForecast[] = period === 'week' ? stock.week : stock.day;
   const byId = new Map(stock.materials.map((m) => [m.id, m]));
+  const table = useTableUrlState<StockSort>({ sort: 'nome', dir: 'asc' }, STOCK_SORTS);
+  const sortedRows = sortRows(rows, (r) => (table.sort === 'saldo' ? r.balance : table.sort === 'minimo' ? r.stock_min : r.name), table.dir);
+  const pageRows = paginate(sortedRows, table.page);
   const counts = {
     vai_faltar: stock.week.filter((i) => i.status === 'vai_faltar').length,
     baixo: stock.week.filter((i) => i.status === 'baixo').length,
@@ -232,42 +241,39 @@ export default function StockPage() {
               )}
             </div>
           ) : (
-            <ul className="divide-y">
-              {rows.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <button type="button" className="truncate text-left text-sm font-medium hover:underline" onClick={() => stock.canManage && setMaterial({
-                      id: item.id, name: item.name, type: byId.get(item.id)?.type || 'supply', unit: item.unit || 'un',
-                      unit_cost: String(byId.get(item.id)?.unit_cost ?? ''), stock_min: String(item.stock_min || ''),
-                    })}>
-                      {item.name}
-                    </button>
-                    <p className="text-xs text-muted-foreground">
-                      Saldo <strong className="text-foreground">{formatQty(item.balance)} {item.unit || 'un'}</strong>
-                      {item.stock_min > 0 && <> · mínimo {formatQty(item.stock_min)}</>}
-                      {item.needed > 0 && <> · agenda usa {formatQty(item.needed)}</>}
-                      {item.shortfall > 0 && <> · <span className="font-semibold text-rose-700">comprar {formatQty(item.shortfall)}</span></>}
-                    </p>
-                  </div>
+            <DataTable
+              caption="Materiais do estoque"
+              empty={{ title: "Nenhum material" }}
+              columns={[
+                { key: 'nome', header: 'Material', sortable: true, cell: (item: ItemForecast) => (
+                  <button type="button" className="text-left text-sm font-medium hover:underline" onClick={() => stock.canManage && setMaterial({
+                    id: item.id, name: item.name, type: byId.get(item.id)?.type || 'supply', unit: item.unit || 'un',
+                    unit_cost: String(byId.get(item.id)?.unit_cost ?? ''), stock_min: String(item.stock_min || ''),
+                  })}>{item.name}</button>
+                ) },
+                { key: 'saldo', header: 'Saldo', sortable: true, cell: (item: ItemForecast) => <>{formatQty(item.balance)} {item.unit || 'un'}</> },
+                { key: 'minimo', header: 'Mínimo', sortable: true, cell: (item: ItemForecast) => (item.stock_min > 0 ? formatQty(item.stock_min) : '—') },
+                { key: 'agenda', header: 'Agenda usa', cell: (item: ItemForecast) => (
+                  <>{item.needed > 0 ? formatQty(item.needed) : '—'}{item.shortfall > 0 && <span className="ml-1 font-semibold text-rose-700">(comprar {formatQty(item.shortfall)})</span>}</>
+                ) },
+                { key: 'status', header: 'Situação', cell: (item: ItemForecast) => (
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[item.status]}`}>{STATUS_LABEL[item.status]}</span>
-                  <div className="flex items-center gap-1">
-                    {stock.canManage && (
-                      <>
-                        <BrandButton size="sm" variant="outline" title="Entrada" onClick={() => setEntry({ ...emptyEntry(), itemId: item.id })}>
-                          <ArrowDownToLine className="h-3.5 w-3.5" />
-                        </BrandButton>
-                        <BrandButton size="sm" variant="outline" title="Perda ou contagem" onClick={() => setAdjust({ itemId: item.id, mode: 'contagem', quantity: '', notes: '' })}>
-                          <SlidersHorizontal className="h-3.5 w-3.5" />
-                        </BrandButton>
-                      </>
-                    )}
-                    <BrandButton size="sm" variant="ghost" title="Histórico" onClick={() => setHistoryItem(byId.get(item.id) ?? null)}>
-                      <History className="h-3.5 w-3.5" />
-                    </BrandButton>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                ) },
+              ]}
+              rows={pageRows}
+              rowKey={(item) => item.id}
+              total={sortedRows.length}
+              page={table.page}
+              onPage={table.setPage}
+              sort={table.sort}
+              dir={table.dir}
+              onSort={(k, d) => table.toggleSort(k as StockSort, d)}
+              actions={[
+                { label: 'Entrada', icon: <ArrowDownToLine className="h-4 w-4" />, hidden: () => !stock.canManage, onSelect: (item) => setEntry({ ...emptyEntry(), itemId: item.id }) },
+                { label: 'Perda ou contagem', icon: <SlidersHorizontal className="h-4 w-4" />, hidden: () => !stock.canManage, onSelect: (item) => setAdjust({ itemId: item.id, mode: 'contagem', quantity: '', notes: '' }) },
+                { label: 'Histórico', icon: <History className="h-4 w-4" />, onSelect: (item) => setHistoryItem(byId.get(item.id) ?? null) },
+              ]}
+            />
           )}
         </CardContent>
       </Card>

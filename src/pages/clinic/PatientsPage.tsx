@@ -1,28 +1,27 @@
 import { useState, useEffect } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { DataTable } from '@/components/ui/data-table';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { PAGE_SIZE } from '@/lib/table/tableState';
 import { supabase } from '@/integrations/supabase/client';
 import { useBranding } from '@/contexts/BrandingContext';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandButton } from '@/components/ui/brand-button';
-import { BrandBadge, type BadgeStatus } from '@/components/ui/brand-badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, MoreHorizontal, Phone, Mail, Edit, Eye, CalendarRange } from 'lucide-react';
+import { Plus, Search, Phone, Mail, Edit, Eye, CalendarRange } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MobileFilters } from '@/components/ui/mobile-filters';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu';
-import { AnamneseBadge, getAnamneseStatus, type AnamneseStatus } from '@/components/patient/AnamneseSection';
+import { AnamneseBadge, type AnamneseStatus } from '@/components/patient/AnamneseSection';
 import PayerSection, { type PayerData } from '@/components/patient/PayerSection';
 import { formatCep, lookupCepAddress } from '@/lib/cep';
-import { flattenContractTreatments, type ContractTreatmentRow } from '@/lib/patients/contractTreatments';
 import type { Tables, Enums } from '@/integrations/supabase/types';
 import { formatCpf, formatPhone, onlyDigits, patientSaveErrorMessage, validatePatientFields, type PatientFieldErrors } from '@/lib/patients/validation';
 import { PatientDuplicateAlert } from '@/components/patient/PatientDuplicateAlert';
@@ -68,6 +67,15 @@ const anamneseStatusHint: Record<AnamneseStatus, string> = {
   expired: 'Priorize atualização antes da próxima sessão.',
 };
 
+type PatientListRow = Tables<'patients'> & { anamnese_at: string | null; last_visit: string | null; anamnese_status: AnamneseStatus };
+type PatientListResult = { total: number; counts: Record<'all' | AnamneseStatus, number>; rows: PatientListRow[] };
+
+function useDebouncedValue<T>(value: T, ms: number) {
+  const [v, setV] = useState(value);
+  useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
+  return v;
+}
+
 export default function PatientsPage() {
   const { clinicId } = useBranding();
   const { toast } = useToast();
@@ -86,175 +94,60 @@ export default function PatientsPage() {
   const duplicates = usePatientDuplicateCheck(clinicId, editingId);
   const [form, setForm] = useState<PatientForm>(emptyForm);
   const [payerData, setPayerData] = useState<PayerData>(defaultPayerData);
-  const { data: patients = [], isLoading } = useQuery({
-    queryKey: ['patients', clinicId, search, statusFilter],
+  const table = useTableUrlState<'name' | 'last_visit' | 'created_at'>({ sort: 'created_at', dir: 'desc' }, ['name', 'last_visit', 'created_at']);
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  const filtersKey = [debouncedSearch, statusFilter, anamneseFilter, treatmentFilter, contractDateStart, contractDateEnd].join('|');
+  const [lastFiltersKey, setLastFiltersKey] = useState(filtersKey);
+  useEffect(() => {
+    // Mudou busca ou filtro: volta para a página 1.
+    if (filtersKey !== lastFiltersKey) { setLastFiltersKey(filtersKey); table.resetPage(); }
+  }, [filtersKey, lastFiltersKey, table]);
+
+  const { data: list, isLoading, isError, refetch } = useQuery({
+    queryKey: ['patients', clinicId, filtersKey, table.sort, table.dir, table.page],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      if (!clinicId) return [];
-      let q = supabase
-        .from('patients')
-        .select('*')
-        .eq('clinic_id', clinicId)
-        .order('created_at', { ascending: false });
-
-      if (statusFilter !== 'all') {
-        q = q.eq('status', statusFilter as Enums<'patient_status'>);
-      }
-
-      const { data, error } = await q.limit(100);
+      const { data, error } = await supabase.rpc('patient_list', {
+        p_search: debouncedSearch || null,
+        p_status: statusFilter,
+        p_anamnese: anamneseFilter,
+        p_treatment_id: treatmentFilter === 'all' ? null : treatmentFilter,
+        p_contract_from: contractDateStart || null,
+        p_contract_to: contractDateEnd || null,
+        p_order: table.sort,
+        p_dir: table.dir,
+        p_limit: PAGE_SIZE,
+        p_offset: (table.page - 1) * PAGE_SIZE,
+      });
       if (error) throw error;
-      return data;
+      return data as unknown as PatientListResult;
     },
     enabled: !!clinicId,
   });
+  const patients = list?.rows ?? [];
 
-  const { data: patientContracts = [] } = useQuery({
-    queryKey: ['patient-contracts-filter-map', clinicId],
+  const { data: treatmentOptions = [] } = useQuery({
+    queryKey: ['patients-treatment-options', clinicId],
     queryFn: async () => {
-      if (!clinicId) return [];
-      // Tratamentos do contrato vêm dos itens da proposta que originou o contrato.
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('patient_id, created_at, proposals(proposal_items(treatment_id, treatments(name)))')
-        .eq('clinic_id', clinicId);
+      const { data, error } = await supabase.from('treatments').select('id, name').eq('clinic_id', clinicId!).order('name');
       if (error) throw error;
-      return flattenContractTreatments(data || []);
+      return data ?? [];
     },
     enabled: !!clinicId,
   });
 
-  // Fetch latest anamnese per patient
-  const { data: anamneses = [] } = useQuery({
-    queryKey: ['patient-anamneses-list', clinicId],
-    queryFn: async () => {
-      if (!clinicId) return [];
-      const { data } = await supabase
-        .from('patient_anamneses')
-        .select('patient_id, uploaded_at')
-        .eq('clinic_id', clinicId)
-        .order('uploaded_at', { ascending: false });
-      return data || [];
-    },
-    enabled: !!clinicId,
-  });
-
-  const { data: validityDays = 45 } = useQuery({
-    queryKey: ['anamnese-validity', clinicId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('clinic_settings')
-        .select('value')
-        .eq('clinic_id', clinicId)
-        .eq('key', 'anamnese_validity_days')
-        .maybeSingle();
-      return data ? parseInt((data).value) || 45 : 45;
-    },
-    enabled: !!clinicId,
-  });
-
-  // Build anamnese map (latest per patient)
-  const anamneseMap: Record<string, string> = {};
-  anamneses.forEach((a) => {
-    if (!anamneseMap[a.patient_id]) anamneseMap[a.patient_id] = a.uploaded_at;
-  });
-
-  const getPatientAnamneseStatus = (patientId: string): AnamneseStatus => {
-    return getAnamneseStatus(anamneseMap[patientId], validityDays);
-  };
-
-  const formatDate = (value?: string) => {
+  const formatDate = (value?: string | null) => {
     if (!value) return null;
     return new Intl.DateTimeFormat('pt-BR').format(new Date(value));
   };
 
-  const getAnamneseSupportingText = (patientId: string) => {
-    const uploadedAt = anamneseMap[patientId];
-    const status = getPatientAnamneseStatus(patientId);
-
-    if (!uploadedAt) {
-      return anamneseStatusHint.none;
-    }
-
-    const uploadedLabel = formatDate(uploadedAt);
-    if (status === 'valid') {
-      return `Última atualização em ${uploadedLabel}.`;
-    }
-
-    if (status === 'expiring') {
-      return `Última atualização em ${uploadedLabel}. Planeje a renovação.`;
-    }
-
+  const getAnamneseSupportingText = (p: PatientListRow) => {
+    if (!p.anamnese_at) return anamneseStatusHint.none;
+    const uploadedLabel = formatDate(p.anamnese_at);
+    if (p.anamnese_status === 'valid') return `Última atualização em ${uploadedLabel}.`;
+    if (p.anamnese_status === 'expiring') return `Última atualização em ${uploadedLabel}. Planeje a renovação.`;
     return `Última atualização em ${uploadedLabel}. Atualização recomendada.`;
   };
-
-  // Filter patients by anamnese status
-  const normalizeDigits = (value?: string | null) => (value || '').replace(/\D/g, '');
-  const normalizedSearch = search.trim().toLowerCase();
-  const normalizedSearchDigits = normalizeDigits(search);
-
-  const patientContractMeta = patientContracts.reduce<Record<string, { treatments: Set<string>; contractDates: string[] }>>((acc, row: ContractTreatmentRow) => {
-    const patientId = row?.contracts?.patient_id;
-    if (!patientId) return acc;
-    if (!acc[patientId]) {
-      acc[patientId] = { treatments: new Set<string>(), contractDates: [] };
-    }
-    const treatmentId = row?.treatment_id;
-    if (treatmentId) acc[patientId].treatments.add(treatmentId);
-    if (row?.contracts?.created_at) acc[patientId].contractDates.push(row.contracts.created_at);
-    return acc;
-  }, {});
-
-  // Todos os filtros, menos o de anamnese (os cards contam sobre esta lista).
-  const patientsBeforeAnamnese = patients.filter(p => {
-    const fullName = (p.full_name || '').toLowerCase();
-    const email = (p.email || '').toLowerCase();
-    const phone = normalizeDigits(p.phone);
-    const cpf = normalizeDigits(p.cpf);
-
-    const matchSearch = !normalizedSearch ||
-      fullName.includes(normalizedSearch) ||
-      email.includes(normalizedSearch) ||
-      phone.includes(normalizedSearchDigits) ||
-      cpf.includes(normalizedSearchDigits);
-
-    if (!matchSearch) return false;
-
-    const contractMeta = patientContractMeta[p.id];
-    if (treatmentFilter !== 'all') {
-      if (!contractMeta || !contractMeta.treatments.has(treatmentFilter)) return false;
-    }
-
-    if (contractDateStart || contractDateEnd) {
-      if (!contractMeta || contractMeta.contractDates.length === 0) return false;
-      const hasDateInRange = contractMeta.contractDates.some((dateValue) => {
-        const date = new Date(dateValue);
-        if (Number.isNaN(date.getTime())) return false;
-        if (contractDateStart && date < new Date(`${contractDateStart}T00:00:00`)) return false;
-        if (contractDateEnd && date > new Date(`${contractDateEnd}T23:59:59`)) return false;
-        return true;
-      });
-      if (!hasDateInRange) return false;
-    }
-
-    return true;
-  });
-
-  const filteredPatients = anamneseFilter === 'all'
-    ? patientsBeforeAnamnese
-    : patientsBeforeAnamnese.filter((p) => getPatientAnamneseStatus(p.id) === anamneseFilter);
-
-
-  const treatmentOptions = patientContracts.reduce<Array<{ id: string; name: string }>>((acc, row: ContractTreatmentRow) => {
-    if (!row?.treatment_id || !row?.treatments?.name) return acc;
-    if (acc.some((item) => item.id === row.treatment_id)) return acc;
-    acc.push({ id: row.treatment_id, name: row.treatments.name });
-    return acc;
-  }, []).sort((a, b) => a.name.localeCompare(b.name));
-
-  const anamneseCounts = patientsBeforeAnamnese.reduce<Record<AnamneseStatus, number>>((acc, patient) => {
-    const status = getPatientAnamneseStatus(patient.id);
-    acc[status] += 1;
-    return acc;
-  }, { none: 0, valid: 0, expiring: 0, expired: 0 });
 
   const saveMutation = useMutation({
     mutationFn: async (data: PatientForm) => {
@@ -522,13 +415,13 @@ export default function PatientsPage() {
       </div>
 
       {/* Anamnese: abas compactas com contagem (substituem os cartões grandes) */}
-      {!isLoading && patients.length > 0 && (
+      {list && list.counts.all > 0 && (
         <div className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div role="tablist" aria-label="Filtrar por anamnese" className="inline-flex min-w-max gap-1.5">
             {(['all', 'none', 'valid', 'expiring', 'expired'] as const).map((status) => {
               const active = anamneseFilter === status;
-              const count = status === 'all' ? patientsBeforeAnamnese.length : anamneseCounts[status];
-              const dot = { all: 'bg-muted-foreground/40', none: 'bg-slate-400', valid: 'bg-emerald-500', expiring: 'bg-amber-500', expired: 'bg-rose-500' }[status];
+              const count = list.counts[status];
+              const dot = { all: 'bg-muted-foreground/40', none: 'bg-muted-foreground', valid: 'bg-success', expiring: 'bg-warning', expired: 'bg-destructive' }[status];
               const alert = (status === 'expired' || status === 'none' || status === 'expiring') && count > 0;
               return (
                 <button
@@ -544,7 +437,7 @@ export default function PatientsPage() {
                 >
                   {!active && <span className={`h-2 w-2 rounded-full ${dot}`} />}
                   {status === 'all' ? 'Todos' : anamneseStatusLabel[status]}
-                  <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? 'bg-white/20' : alert ? (status === 'expired' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800') : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? 'bg-white/20' : alert ? (status === 'expired' ? 'bg-destructive/10 text-destructive' : 'bg-warning/15 text-warning') : 'bg-muted text-muted-foreground'}`}>
                     {count}
                   </span>
                 </button>
@@ -554,142 +447,73 @@ export default function PatientsPage() {
         </div>
       )}
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="bg-card rounded-xl shadow-card p-4 animate-pulse">
+      <DataTable<PatientListRow>
+        caption="Pacientes"
+        loading={isLoading}
+        error={isError}
+        onRetry={() => refetch()}
+        rows={patients}
+        rowKey={(p) => p.id}
+        total={list?.total ?? 0}
+        page={table.page}
+        onPage={table.setPage}
+        sort={table.sort}
+        dir={table.dir}
+        onSort={(k, d) => table.toggleSort(k as 'name' | 'last_visit' | 'created_at', d)}
+        onRowClick={(p) => navigate(`/clinic/patients/${p.id}`)}
+        empty={{
+          title: search || statusFilter !== 'all' || anamneseFilter !== 'all' || treatmentFilter !== 'all' || contractDateStart || contractDateEnd
+            ? 'Nenhum paciente com esses filtros' : 'Nenhum paciente ainda',
+          description: search ? 'Tente outro nome, telefone ou o CPF completo.' : 'Cadastre o primeiro paciente para começar.',
+          action: !search ? <BrandButton onClick={openNew}><Plus className="w-4 h-4" />Novo paciente</BrandButton> : undefined,
+        }}
+        actions={[
+          { label: 'Ver ficha', icon: <Eye className="w-4 h-4" />, onSelect: (p) => navigate(`/clinic/patients/${p.id}`) },
+          { label: 'Editar', icon: <Edit className="w-4 h-4" />, onSelect: (p) => openEdit(p as unknown as Tables<'patients'>) },
+        ]}
+        columns={[
+          {
+            key: 'name', header: 'Paciente', sortable: true,
+            cell: (p) => (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-muted" />
-                <div className="space-y-2 flex-1">
-                  <div className="h-4 bg-muted rounded w-1/3" />
-                  <div className="h-3 bg-muted rounded w-1/4" />
+                <div className="w-8 h-8 shrink-0 rounded-full gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-xs">{initials(p.full_name)}</div>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{p.full_name}</p>
+                  {p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
                 </div>
               </div>
+            ),
+          },
+          { key: 'phone', header: 'Telefone', cell: (p) => <span className="text-muted-foreground">{p.phone || '—'}</span> },
+          { key: 'last_visit', header: 'Última visita', sortable: true, defaultDir: 'desc', cell: (p) => <span className="text-muted-foreground">{formatDate(p.last_visit) ?? '—'}</span> },
+          { key: 'status', header: 'Status', cell: (p) => <StatusBadge domain="patient" status={p.status} /> },
+          {
+            key: 'anamnese', header: 'Anamnese',
+            cell: (p) => (
+              <div className="space-y-1">
+                <AnamneseBadge status={p.anamnese_status} />
+                <p className="text-xs text-muted-foreground">{getAnamneseSupportingText(p)}</p>
+              </div>
+            ),
+          },
+          { key: 'created_at', header: 'Cadastro', sortable: true, defaultDir: 'desc', cell: (p) => <span className="text-muted-foreground">{formatDate(p.created_at)}</span> },
+        ]}
+        mobileCard={(p) => (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-foreground">{p.full_name}</p>
+                {p.phone && <p className="flex items-center gap-1 text-xs text-muted-foreground"><Phone className="w-3 h-3" />{p.phone}</p>}
+              </div>
+              <StatusBadge domain="patient" status={p.status} />
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && filteredPatients.length === 0 && (
-        <div className="text-center py-16 animate-fade-in">
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-            <Search className="w-8 h-8 text-primary" />
+            <div className="flex items-center gap-2">
+              <AnamneseBadge status={p.anamnese_status} />
+              {p.last_visit && <span className="text-xs text-muted-foreground">Última visita {formatDate(p.last_visit)}</span>}
+            </div>
           </div>
-          <h3 className="text-lg font-semibold text-foreground mb-1">Nenhum paciente encontrado</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            {search ? 'Tente uma busca diferente' : 'Comece cadastrando seu primeiro paciente'}
-          </p>
-          {!search && (
-            <BrandButton onClick={openNew}>
-              <Plus className="w-4 h-4" />
-              Novo Paciente
-            </BrandButton>
-          )}
-        </div>
-      )}
-
-      {/* Mobile Cards */}
-      {!isLoading && filteredPatients.length > 0 && (
-        <>
-          <div className="space-y-3 md:hidden">
-            {filteredPatients.map(p => (
-              <div key={p.id} className="bg-card rounded-xl shadow-card p-4 animate-fade-in" onClick={() => navigate(`/clinic/patients/${p.id}`)}>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
-                      {initials(p.full_name)}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">{p.full_name}</p>
-                      {p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <BrandBadge status={p.status as BadgeStatus} />
-                    <AnamneseBadge status={getPatientAnamneseStatus(p.id)} />
-                  </div>
-                </div>
-                <div className="rounded-xl border bg-secondary/30 px-3 py-2">
-                  <p className="text-xs font-medium text-foreground">
-                    {anamneseStatusLabel[getPatientAnamneseStatus(p.id)]}
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {getAnamneseSupportingText(p.id)}
-                  </p>
-                </div>
-                <div className="flex justify-between text-xs text-muted-foreground mt-3 pt-3 border-t">
-                  {p.phone && (
-                    <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{p.phone}</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop Table */}
-          <div className="hidden md:block bg-card rounded-xl shadow-card overflow-hidden animate-fade-in">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b bg-secondary/50">
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Paciente</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Telefone</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">CPF</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Anamnese</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPatients.map(p => (
-                  <tr key={p.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors cursor-pointer" onClick={() => navigate(`/clinic/patients/${p.id}`)}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-xs">
-                          {initials(p.full_name)}
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm text-foreground">{p.full_name}</p>
-                          {p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">{p.phone || '—'}</td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">{p.cpf || '—'}</td>
-                    <td className="px-4 py-3">
-                      <BrandBadge status={p.status as BadgeStatus} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <AnamneseBadge status={getPatientAnamneseStatus(p.id)} />
-                        <p className="text-xs text-muted-foreground">
-                          {getAnamneseSupportingText(p.id)}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger className="p-1 rounded hover:bg-secondary text-muted-foreground">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/clinic/patients/${p.id}`)}>
-                            <Eye className="w-4 h-4 mr-2" /> Ver detalhes
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openEdit(p)}>
-                            <Edit className="w-4 h-4 mr-2" /> Editar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+        )}
+      />
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
