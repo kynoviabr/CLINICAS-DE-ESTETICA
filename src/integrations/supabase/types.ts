@@ -1064,6 +1064,12 @@ export type Database = {
         }
         Relationships: []
       }
+      day_task_done: {
+        Row: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at: string }
+        Insert: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at?: string }
+        Update: { user_id?: string; clinic_id?: string; task_key?: string; done_on?: string; created_at?: string }
+        Relationships: []
+      }
       satisfaction_surveys: {
         Row: {
           id: string
@@ -4839,6 +4845,12 @@ export type Database = {
       }
     }
     Functions: {
+      patient_list: {
+        Args: { p_search?: string | null; p_status?: string | null; p_anamnese?: string | null; p_treatment_id?: string | null; p_contract_from?: string | null; p_contract_to?: string | null; p_order?: string; p_dir?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      day_task_toggle: { Args: { p_task_key: string; p_day: string }; Returns: boolean }
+      day_tasks_import: { Args: { p_task_keys: string[]; p_day: string }; Returns: undefined }
       survey_prepare: { Args: { p_survey_id: string; p_channel: string }; Returns: Json }
       survey_skip: { Args: { p_survey_id: string }; Returns: undefined }
       survey_handled: { Args: { p_survey_id: string; p_note: string }; Returns: undefined }

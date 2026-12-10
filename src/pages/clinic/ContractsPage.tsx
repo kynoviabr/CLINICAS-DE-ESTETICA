@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatBRL } from '@/lib/proposals/sale';
+import { DataTable } from '@/components/ui/data-table';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { clampPage, paginate, sortRows } from '@/lib/table/tableState';
+import { statusLabel } from '@/lib/ux/statusLabels';
 import { buildLetterhead, documentFooter } from '@/lib/documents/letterhead';
 import { loadClinicLetterhead } from '@/hooks/useClinicLetterhead';
 import { describeDueDates, describePaymentMethods } from '@/lib/documents/contractPayment';
@@ -13,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { AlertTriangle, CalendarRange, CheckCircle2, Eye, ExternalLink, FileSignature, Filter, Plus, Search, Upload, UserCheck } from 'lucide-react';
+import { AlertTriangle, CalendarRange, CheckCircle2, Eye, ExternalLink, Filter, Plus, Search, Upload, UserCheck } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MobileFilters } from '@/components/ui/mobile-filters';
 import { format } from 'date-fns';
@@ -87,6 +92,8 @@ async function computeSHA256(text: string) {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
+
+type ContractSort = 'numero' | 'paciente' | 'valor' | 'status';
 
 export default function ContractsPage() {
   const { clinicId, clinicName } = useBranding();
@@ -285,6 +292,15 @@ export default function ContractsPage() {
       return true;
     });
   }, [contracts, quickFilter, user?.id, search, dateStart, dateEnd, treatmentFilter, proposalItemsFilterMap]);
+  const table = useTableUrlState<ContractSort>({ sort: 'numero', dir: 'desc' }, ['numero', 'paciente', 'valor', 'status']);
+  const sortedContracts = sortRows(visibleContracts, (c) => {
+    if (table.sort === 'paciente') return c.patients?.full_name ?? null;
+    if (table.sort === 'valor') return Number(c.proposals?.final_amount || 0);
+    if (table.sort === 'status') return statusLabel('contract', c.process_status).label;
+    return c.created_at;
+  }, table.dir);
+  const contractsPage = clampPage(String(table.page), sortedContracts.length);
+  const pagedContracts = paginate(sortedContracts, contractsPage);
 
   const treatmentOptions = proposalItemsFilterMap.reduce<Array<{ id: string; name: string }>>((acc, item) => {
     if (!item.treatment_id || !item.treatments?.name) return acc;
@@ -829,117 +845,87 @@ export default function ContractsPage() {
         </div>
       )}
 
-      {isLoading && <div className="space-y-3">{[...Array(4)].map((_, index) => <div key={index} className="h-20 bg-muted rounded-xl animate-pulse" />)}</div>}
-
-      {!isLoading && contracts.length === 0 && (
-        <div className="text-center py-16 animate-fade-in">
-          <FileSignature className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <h3 className="text-lg font-semibold">Nenhum contrato</h3>
-          <p className="text-sm text-muted-foreground">Contratos são gerados a partir de propostas aprovadas.</p>
-        </div>
+      {!isLoading && pagedContracts.length > 0 && (
+        <label className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={pagedContracts.every((item) => selectedContractIds.includes(item.id))}
+            onChange={(event) => {
+              const pageIds = pagedContracts.map((item) => item.id);
+              if (event.target.checked) setSelectedContractIds(Array.from(new Set([...selectedContractIds, ...pageIds])));
+              else setSelectedContractIds(selectedContractIds.filter((id) => !pageIds.includes(id)));
+            }}
+          />
+          Selecionar os contratos desta página
+        </label>
       )}
-
-      {!isLoading && visibleContracts.length > 0 && (
-        <div className="bg-card rounded-xl shadow-card overflow-hidden animate-fade-in">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b bg-secondary/50">
-                  <th className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={visibleContracts.length > 0 && visibleContracts.every((item) => selectedContractIds.includes(item.id))}
-                      onChange={(event) => {
-                        if (event.target.checked) {
-                          setSelectedContractIds(Array.from(new Set([...selectedContractIds, ...visibleContracts.map((item) => item.id)])));
-                        } else {
-                          const visibleSet = new Set(visibleContracts.map((item) => item.id));
-                          setSelectedContractIds(selectedContractIds.filter((id) => !visibleSet.has(id)));
-                        }
-                      }}
-                    />
-                  </th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Contrato</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Paciente</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Proposta</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Valor</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleContracts.map((contract) => (
-                  <tr key={contract.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
-                    <td className="px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedContractIds.includes(contract.id)}
-                        onChange={(event) => {
-                          if (event.target.checked) {
-                            setSelectedContractIds((current) => Array.from(new Set([...current, contract.id])));
-                          } else {
-                            setSelectedContractIds((current) => current.filter((id) => id !== contract.id));
-                          }
-                        }}
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setViewContract(contract)}
-                        className="rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        title={`Abrir contrato ${contract.contract_number}`}
-                      >
-                        {contract.contract_number}
-                      </button>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(contract.created_at), 'dd/MM/yyyy', { locale: ptBR })}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-foreground">{contract.patients?.full_name}</td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">{contract.proposals?.proposal_number || '—'}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-foreground text-right">
-                      R$ {Number(contract.proposals?.final_amount || 0).toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <ContractStatusBadge status={contract.process_status} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        {contract.signed_pdf_url && (
-                          <BrandButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={async () => {
-                              try {
-                                const url = await getSignedContractUrl(contract.pdf_storage_path || contract.signed_pdf_url);
-                                window.open(url, '_blank', 'noopener,noreferrer');
-                              } catch (e) {
-                                toast({ title: 'Erro de acesso', description: 'Não foi possível carregar o arquivo.', variant: 'destructive' });
-                              }
-                            }}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </BrandButton>
-                        )}
-                        <BrandButton variant="ghost" size="sm" onClick={() => setViewContract(contract)}>
-                          <Eye className="w-3.5 h-3.5" />
-                        </BrandButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <DataTable<ContractWithRelations>
+        caption="Contratos"
+        loading={isLoading}
+        rows={pagedContracts}
+        rowKey={(c) => c.id}
+        total={sortedContracts.length}
+        page={contractsPage}
+        onPage={table.setPage}
+        sort={table.sort}
+        dir={table.dir}
+        onSort={(k, d) => table.toggleSort(k as ContractSort, d)}
+        onRowClick={(c) => setViewContract(c)}
+        empty={contracts.length === 0
+          ? { title: 'Nenhum contrato ainda', description: 'Contratos são gerados a partir de propostas aprovadas.' }
+          : { title: 'Nenhum contrato com esses filtros', description: 'Troque a busca, o período ou o filtro rápido.' }}
+        actions={[
+          { label: 'Ver', icon: <Eye className="w-4 h-4" />, onSelect: (c) => setViewContract(c) },
+          {
+            label: 'Abrir PDF assinado', icon: <ExternalLink className="w-4 h-4" />, hidden: (c) => !c.signed_pdf_url,
+            onSelect: async (c) => {
+              try {
+                const url = await getSignedContractUrl(c.pdf_storage_path || c.signed_pdf_url);
+                window.open(url, '_blank', 'noopener,noreferrer');
+              } catch {
+                toast({ title: 'Erro de acesso', description: 'Não foi possível carregar o arquivo.', variant: 'destructive' });
+              }
+            },
+          },
+        ]}
+        columns={[
+          {
+            key: 'selecao', header: '', className: 'w-10',
+            cell: (c) => (
+              <input
+                type="checkbox"
+                aria-label={`Selecionar contrato ${c.contract_number}`}
+                checked={selectedContractIds.includes(c.id)}
+                onClick={(event) => event.stopPropagation()}
+                onChange={(event) => setSelectedContractIds((current) => event.target.checked ? Array.from(new Set([...current, c.id])) : current.filter((id) => id !== c.id))}
+              />
+            ),
+          },
+          {
+            key: 'numero', header: 'Contrato', sortable: true, defaultDir: 'desc',
+            cell: (c) => (
+              <div>
+                <p className="font-semibold text-primary">{c.contract_number}</p>
+                <p className="text-xs text-muted-foreground">{format(new Date(c.created_at), 'dd/MM/yyyy', { locale: ptBR })}</p>
+              </div>
+            ),
+          },
+          { key: 'paciente', header: 'Paciente', sortable: true, cell: (c) => <span className="text-foreground">{c.patients?.full_name ?? '—'}</span> },
+          { key: 'proposta', header: 'Proposta', cell: (c) => <span className="text-muted-foreground">{c.proposals?.proposal_number || '—'}</span> },
+          { key: 'valor', header: 'Valor', sortable: true, defaultDir: 'desc', className: 'text-right', cell: (c) => <span className="font-semibold text-foreground">{formatBRL(Number(c.proposals?.final_amount || 0))}</span> },
+          { key: 'status', header: 'Status', sortable: true, cell: (c) => <ContractStatusBadge status={c.process_status} /> },
+        ]}
+        mobileCard={(c) => (
+          <div className="space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-sm text-foreground">{c.patients?.full_name ?? '—'}</p>
+              <ContractStatusBadge status={c.process_status} />
+            </div>
+            <p className="text-xs text-muted-foreground">{c.contract_number} · {format(new Date(c.created_at), 'dd/MM/yyyy', { locale: ptBR })}</p>
+            <p className="text-sm font-semibold text-foreground">{formatBRL(Number(c.proposals?.final_amount || 0))}</p>
           </div>
-        </div>
-      )}
-
-      {!isLoading && contracts.length > 0 && visibleContracts.length === 0 && (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nenhum contrato encontrado para o filtro rápido selecionado.
-        </div>
-      )}
+        )}
+      />
 
       <Dialog
         open={createDialog}
