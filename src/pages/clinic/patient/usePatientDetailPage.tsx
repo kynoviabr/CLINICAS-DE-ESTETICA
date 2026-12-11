@@ -27,7 +27,7 @@ import { usePatientDuplicateCheck } from '@/hooks/usePatientDuplicateCheck';
 import { buildContractPaymentNotes, upsertContractFinancialForecast } from '@/lib/contractFinance';
 import { functionError } from '@/lib/errors';
 import { useClinicPlan } from '@/hooks/useClinicPlan';
-import { isLeanPlan } from '@/lib/plans';
+import { isLeanPlan, hasModule } from '@/lib/plans';
 
 const PATIENT_FILES_BUCKET = 'patient-files';
 
@@ -71,6 +71,8 @@ export function usePatientDetailPage() {
   // Essencial: sem Satisfação/Feedback.
   const { modules } = useClinicPlan();
   const lean = isLeanPlan(modules);
+  // Módulo clínico (tela de Sessões e medições de Evolução): fora do Essencial.
+  const clinical = hasModule(modules, 'clinical');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -587,6 +589,7 @@ export function usePatientDetailPage() {
     setPatientTab,
     modules,
     lean,
+    clinical,
     id,
     navigate,
     user,

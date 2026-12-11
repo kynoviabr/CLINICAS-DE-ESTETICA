@@ -13,7 +13,7 @@ import type { PatientView } from '../patientView';
 /** Ficha do paciente > aba "sessions". */
 export function SessionsTab({ v }: { v: PatientView }) {
   const {
-    navigate, sessions,
+    navigate, sessions, clinical,
   } = v;
   return (
     <>
@@ -26,9 +26,11 @@ export function SessionsTab({ v }: { v: PatientView }) {
                 Histórico de execução do tratamento e últimas observações clínicas.
               </p>
             </div>
-            <BrandButton variant="outline" onClick={() => navigate('/clinic/sessions')}>
-              Abrir módulo de sessões
-            </BrandButton>
+            {clinical && (
+              <BrandButton variant="outline" onClick={() => navigate('/clinic/sessions')}>
+                Abrir módulo de sessões
+              </BrandButton>
+            )}
           </div>
         </CardHeader>
         <CardContent>
