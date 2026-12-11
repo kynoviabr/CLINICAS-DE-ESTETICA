@@ -53,6 +53,7 @@ export default function PatientDetailPage() {
     patientTab,
     setPatientTab,
     lean,
+    clinical,
     id,
     navigate,
     clinicId,
@@ -305,7 +306,7 @@ export default function PatientDetailPage() {
           <TabsTrigger value="anamnese" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Anamnese</TabsTrigger>
           <TabsTrigger value="photos" className="flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Fotos</TabsTrigger>
           <TabsTrigger value="sessions" className="flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" />Sessões</TabsTrigger>
-          <TabsTrigger value="evolution" className="flex items-center gap-1"><Activity className="w-3.5 h-3.5" />Evolução</TabsTrigger>
+          {clinical && <TabsTrigger value="evolution" className="flex items-center gap-1"><Activity className="w-3.5 h-3.5" />Evolução</TabsTrigger>}
           <TabsTrigger value="proposals" className="flex items-center gap-1"><FileTextIcon className="w-3.5 h-3.5" />Propostas</TabsTrigger>
           <TabsTrigger value="contracts" className="flex items-center gap-1"><FileSignature className="w-3.5 h-3.5" />Contratos</TabsTrigger>
           <TabsTrigger value="whatsapp" className="flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" />WhatsApp</TabsTrigger>
@@ -350,9 +351,11 @@ export default function PatientDetailPage() {
         </TabsContent>
 
         {/* Evolution tab */}
-        <TabsContent value="evolution">
-          <EvolutionTab v={v} />
-        </TabsContent>
+        {clinical && (
+          <TabsContent value="evolution">
+            <EvolutionTab v={v} />
+          </TabsContent>
+        )}
 
         {/* Photos tab */}
         <TabsContent value="photos">
