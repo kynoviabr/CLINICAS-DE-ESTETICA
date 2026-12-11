@@ -114,7 +114,7 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
   return (
     <div className="space-y-4">
       <AlertCard chart={chart} isLoading={isLoading} isError={isError} patientId={patientId} clinicName={clinicName}
-        onOpenAnamnese={() => onOpenTab('anamnese')} />
+        onOpenAnamnese={() => onOpenTab('anamnese')} onOpenAccess={isAdmin ? () => onOpenTab('access-log') : undefined} />
 
       {openToday && (
         <Card>
@@ -190,8 +190,10 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
   );
 }
 
-function AlertCard({ chart, isLoading, isError, patientId, clinicName, onOpenAnamnese }: {
+function AlertCard({ chart, isLoading, isError, patientId, clinicName, onOpenAnamnese, onOpenAccess }: {
   chart?: ChartData; isLoading: boolean; isError: boolean; patientId: string; clinicName?: string; onOpenAnamnese: () => void;
+  /** Só admin: abre a aba "Acessos" desta paciente. */
+  onOpenAccess?: () => void;
 }) {
   if (isLoading) return <Card><CardContent className="p-4 text-sm text-muted-foreground">Carregando prontuário…</CardContent></Card>;
   if (isError || !chart) return <Card><CardContent className="p-4 text-sm text-destructive">Não foi possível abrir o prontuário.</CardContent></Card>;
@@ -219,6 +221,7 @@ function AlertCard({ chart, isLoading, isError, patientId, clinicName, onOpenAna
         <p className="text-xs text-muted-foreground">
           {a.status === 'old' ? `Anamnese de ${fmt(a.filled_at, false)} — pedir atualização?` : `Última anamnese: ${fmt(a.filled_at, false)}`}
           {' · '}<button type="button" className="underline" onClick={onOpenAnamnese}>Ver completa</button>
+          {onOpenAccess && <>{' · '}<button type="button" className="underline" onClick={onOpenAccess}>Quem acessou</button></>}
         </p>
       </CardContent>
     </Card>

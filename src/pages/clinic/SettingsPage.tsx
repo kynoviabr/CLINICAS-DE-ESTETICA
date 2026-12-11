@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND } from '@/lib/brand/colors';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,9 +79,9 @@ export default function SettingsPage() {
   const [whatsapp, setWhatsapp] = useState('');
 
   // Colors
-  const [primaryColor, setPrimaryColor] = useState('#1a7a6d');
-  const [secondaryColor, setSecondaryColor] = useState('#f5f0e8');
-  const [accentColor, setAccentColor] = useState('#c8912e');
+  const [primaryColor, setPrimaryColor] = useState(DEFAULT_BRAND.primary);
+  const [secondaryColor, setSecondaryColor] = useState(DEFAULT_BRAND.secondary);
+  const [accentColor, setAccentColor] = useState(DEFAULT_BRAND.accent);
 
   // Logo
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -144,9 +145,9 @@ export default function SettingsPage() {
         if (data) {
           setName(data.name); setPhone(data.phone || ''); setEmail(data.email || '');
           setAddress(data.address || ''); setWhatsapp(data.support_whatsapp || '');
-          setPrimaryColor(data.primary_color || '#1a7a6d');
-          setSecondaryColor(data.secondary_color || '#f5f0e8');
-          setAccentColor(data.accent_color || '#c8912e');
+          setPrimaryColor(data.primary_color || DEFAULT_BRAND.primary);
+          setSecondaryColor(data.secondary_color || DEFAULT_BRAND.secondary);
+          setAccentColor(data.accent_color || DEFAULT_BRAND.accent);
           setLogoUrl(data.logo_url);
         }
       });

@@ -1,3 +1,5 @@
+import { HomeAlerts } from '@/components/HomeAlerts';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,7 +53,6 @@ type LeadRow = {
 // Antes as tarefas feitas ficavam no navegador; agora ficam no banco (spec UX Fase 2 §4).
 const OLD_DONE_PREFIX = 'meudia-feito';
 
-const statusLabel = (s: string) => (s === 'confirmed' ? 'Confirmada' : s === 'completed' ? 'Atendida' : s === 'in_progress' ? 'Em atendimento' : s === 'no_show' ? 'Faltou' : 'A confirmar');
 
 export default function MeuDiaPage() {
   const { clinicId, role } = useUserRole();
@@ -365,6 +366,8 @@ export default function MeuDiaPage() {
         </div>
       </div>
 
+      <HomeAlerts />
+
       {role === 'admin' && <OnboardingChecklist clinicId={clinicId} />}
 
       {/* Ordem: o dia (agenda e tarefas), interessadas, dinheiro do mês, contas a pagar. */}
@@ -391,7 +394,7 @@ export default function MeuDiaPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{person?.full_name || 'Cliente'}</p>
                         <p className="truncate text-sm text-muted-foreground">{a.treatments?.name || (a.appointment_type === 'evaluation' ? 'Avaliação' : 'Atendimento')}</p>
-                        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.status === 'scheduled' ? 'bg-warning/15 text-warning' : 'bg-success/15 text-success'}`}>{statusLabel(a.status)}</span>
+                        <StatusBadge domain="appointment" status={a.status} className="mt-1" />
                       </div>
                       {a.status === 'scheduled' && (
                         <BrandButton size="sm" variant="outline" onClick={() => confirmAppt(a)} disabled={busy === `c-${a.id}`}>Confirmar</BrandButton>

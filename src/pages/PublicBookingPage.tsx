@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useCallback, useEffect, useState } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useParams } from 'react-router-dom';
@@ -45,7 +46,7 @@ export default function PublicBookingPage() {
     setDone(r);
   };
 
-  const color = page?.clinic.primary_color || '#059669';
+  const color = page?.clinic.primary_color || PUBLIC_FALLBACK_COLOR;
   if (missing) return <div className="flex min-h-screen items-center justify-center p-4"><p className="text-sm">Página não encontrada.</p></div>;
   if (!page) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { CalendarDays, FileText, Search, UserPlus, UserRound, KanbanSquare, CornerDownLeft, CalendarPlus } from 'lucide-react';
+import { CalendarDays, FileText, Search, UserPlus, UserRound, KanbanSquare, CornerDownLeft, CalendarPlus, UserRoundPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -33,7 +33,7 @@ const groupClass = '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 
 export default function GlobalSearch({ pages, canCreate, trigger, hotkey = false }: {
   hotkey?: boolean;
   pages: SearchPage[];
-  canCreate: { appointment: boolean; patient: boolean; proposal: boolean };
+  canCreate: { appointment: boolean; patient: boolean; proposal: boolean; lead?: boolean };
   trigger: (open: () => void) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -73,6 +73,7 @@ export default function GlobalSearch({ pages, canCreate, trigger, hotkey = false
     canCreate.appointment && { to: '/clinic/appointments?openNew=1', label: 'Novo agendamento', icon: CalendarPlus },
     canCreate.patient && { to: '/clinic/patients?openNew=1', label: 'Novo paciente', icon: UserPlus },
     canCreate.proposal && { to: '/clinic/proposals?openNew=1', label: 'Nova proposta', icon: FileText },
+    canCreate.lead && { to: '/clinic/crm?openNew=1', label: 'Novo lead', icon: UserRoundPlus },
   ].filter(Boolean) as SearchPage[];
 
   const go = (to: string) => { setOpen(false); navigate(to); };

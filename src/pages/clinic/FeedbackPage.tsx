@@ -1,3 +1,4 @@
+import { PageState } from '@/components/ui/page-state';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,7 +8,7 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { BrandStat } from '@/components/ui/brand-stat';
 import { Card, CardContent } from '@/components/ui/card';
 import { BrandBadge } from '@/components/ui/brand-badge';
-import { Star, MessageSquare, BarChart3, TrendingUp, AlertTriangle, ThumbsDown, Clock, HeartHandshake } from 'lucide-react';
+import { Star, BarChart3, TrendingUp, AlertTriangle, ThumbsDown, Clock, HeartHandshake } from 'lucide-react';
 import { subDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -98,14 +99,10 @@ export default function FeedbackPage() {
         </Card>
       </div>
 
-      {isLoading && <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-20 bg-muted rounded-xl animate-pulse" />)}</div>}
+      {isLoading && <PageState kind="loading" rows={3} />}
 
       {!isLoading && feedbacks.length === 0 && (
-        <div className="text-center py-16 animate-fade-in">
-          <MessageSquare className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <h3 className="text-lg font-semibold">Nenhum feedback recebido</h3>
-          <p className="text-sm text-muted-foreground">Avaliações de sessão aparecerão aqui</p>
-        </div>
+        <PageState kind="empty" title="Nenhuma avaliação recebida" description="As avaliações que as pacientes deixam depois da sessão aparecem aqui." />
       )}
 
       {!isLoading && feedbacks.length > 0 && (

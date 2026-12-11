@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { groupNav, isNavActive } from '@/lib/ux/navGroups';
 import GlobalSearch from '@/components/GlobalSearch';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useWhatsNew } from '@/hooks/useWhatsNew';
+import { WHATS_NEW_ROUTES } from '@/lib/ux/whatsNew';
 import {
   LayoutDashboard, Users, FileText, ClipboardList,
   CalendarDays, Activity, Camera, MessageSquare, Settings, LogOut,
@@ -95,6 +97,13 @@ export default function ClinicSidebar() {
     appointment: filteredNav.some((i) => i.to === '/clinic/appointments') && role !== 'professional',
     patient: filteredNav.some((i) => i.to === '/clinic/patients') && role !== 'professional',
     proposal: filteredNav.some((i) => i.to === '/clinic/proposals'),
+    lead: filteredNav.some((i) => i.to === '/clinic/crm'),
+  };
+
+  const { data: news } = useWhatsNew();
+  const hasNews = (to: string) => {
+    const area = WHATS_NEW_ROUTES[to];
+    return !!area && (news?.[area]?.total ?? 0) > 0 && !location.pathname.startsWith(to);
   };
 
   const renderLink = ({ to, icon: Icon, label: rawLabel }: NavItem) => {
@@ -117,6 +126,7 @@ export default function ClinicSidebar() {
         )}
         <Icon className={cn('w-4 h-4 shrink-0', isActive && 'text-white')} />
         <span className="truncate">{label}</span>
+        {hasNews(to) && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Há novidades" />}
       </NavLink>
     );
   };
@@ -173,8 +183,9 @@ export default function ClinicSidebar() {
             const active = !open && (location.pathname === to || (to !== '/clinic' && location.pathname.startsWith(to)));
             return (
               <NavLink key={to} to={to} onClick={() => setOpen(false)} className="flex flex-col items-center justify-center gap-1">
-                <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-colors', active ? 'bg-primary/12 text-primary' : 'text-muted-foreground')}>
+                <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors', active ? 'bg-primary/12 text-primary' : 'text-muted-foreground')}>
                   <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
+                  {hasNews(to) && <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-primary" aria-label="Há novidades" />}
                 </span>
                 <span className={cn('text-[11px] leading-none', active ? 'font-semibold text-primary' : 'text-muted-foreground')}>{label}</span>
               </NavLink>

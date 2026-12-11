@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui/page-header';
+import { WhatsNewBanner } from '@/components/WhatsNewBanner';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -131,6 +132,7 @@ export default function AppointmentsPage() {
           <Plus className="w-4 h-4" /> Novo agendamento
         </BrandButton>
       </PageHeader>
+      <WhatsNewBanner area="agenda" />
 
       <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
         {/* Lateral: mini calendário + resumo do período */}

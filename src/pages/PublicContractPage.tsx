@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useMemo, useState } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useParams } from 'react-router-dom';
@@ -57,7 +58,7 @@ export default function PublicContractPage({ copy = false }: { copy?: boolean })
   if (error) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4"><p className="max-w-sm rounded-2xl border bg-white p-6 text-center text-sm">{error}</p></div>;
   if (!data) return <div className="flex min-h-screen items-center justify-center bg-slate-50"><Loader2 className="h-8 w-8 animate-spin text-slate-400" /></div>;
 
-  const color = data.clinic.primary_color || '#059669';
+  const color = data.clinic.primary_color || PUBLIC_FALLBACK_COLOR;
   const contractDocument = async (): Promise<DocumentOutput> => {
     const { records, documentHash } = await loadPublicAcceptances('contract', token);
     return {

@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEffect, useState } from 'react';
@@ -37,7 +38,7 @@ export default function PublicReferralPage() {
 
   if (page === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   if (!page || !page.ok) return <div className="flex min-h-screen items-center justify-center p-4"><p className="text-sm">Este link de indicação não está ativo.</p></div>;
-  const color = page.clinic.primary_color || '#059669';
+  const color = page.clinic.primary_color || PUBLIC_FALLBACK_COLOR;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">

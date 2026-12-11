@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, BarChart3, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { CrmOriginsPanel } from '@/components/crm/CrmOriginsPanel';
 import { PageHeader } from '@/components/ui/page-header';
+import { WhatsNewBanner } from '@/components/WhatsNewBanner';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -57,6 +59,15 @@ export default function CrmPage() {
   const activeFilters = [assignedFilter, stageFilter, sourceFilter].filter((v) => v !== 'all').length;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const showFilters = filtersOpen || activeFilters > 0;
+  // Atalho da busca global: /clinic/crm?openNew=1 abre o cadastro de lead.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('openNew') !== '1') return;
+    setQuickCreateOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete('openNew');
+    setParams(next, { replace: true });
+  }, [params, setParams, setQuickCreateOpen]);
   return (
     <div>
       <PageHeader title="CRM Kanban" description="Funil comercial de leads e avaliações da clínica">
@@ -71,6 +82,7 @@ export default function CrmPage() {
           </BrandButton>
         </div>
       </PageHeader>
+      <WhatsNewBanner area="crm" />
 
       <Card className="mb-3 border-slate-200 bg-white/95 shadow-sm">
         <CardContent className="space-y-3 p-3">

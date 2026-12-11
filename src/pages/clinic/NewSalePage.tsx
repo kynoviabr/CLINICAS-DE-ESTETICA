@@ -269,7 +269,7 @@ export default function NewSalePage() {
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <a href={whatsappLink(saved.customer.phone, text)} target="_blank" rel="noopener noreferrer"
-                className="flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#0e7a45] px-4 font-semibold text-white hover:opacity-90">
+                className="flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[hsl(var(--whatsapp))] px-4 font-semibold text-white hover:opacity-90">
                 <MessageCircle className="h-4 w-4" /> Enviar pelo WhatsApp
               </a>
               <a href={mailtoLink(saved.customer.email, `Sua proposta - ${branding.clinicName}`, text)}
