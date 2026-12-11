@@ -64,7 +64,7 @@ export default function NotificationBell() {
     fetchNotifications();
 
     const channel = supabase
-      .channel('notifications-realtime')
+      .channel(`notifications-realtime-${clinicId}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {
