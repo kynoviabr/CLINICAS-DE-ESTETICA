@@ -114,7 +114,7 @@ export default function ConversationThread({ conversation, className = 'h-[60vh]
 
   return (
     <div className={`flex flex-col ${className}`}>
-      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[#efeae2] p-3">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[hsl(var(--whatsapp-chat))] p-3">
         {isLoading ? (
           <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p>
         ) : !messages?.length ? (
@@ -130,7 +130,7 @@ export default function ConversationThread({ conversation, className = 'h-[60vh]
                   <p className="my-2 text-center"><span className="rounded-md bg-white/80 px-2 py-0.5 text-[11px] text-muted-foreground shadow-sm">{format(at, "d 'de' MMMM", { locale: ptBR })}</span></p>
                 )}
                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm shadow-sm ${mine ? 'bg-[#d9fdd3]' : 'bg-white'}`}>
+                  <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm shadow-sm ${mine ? 'bg-[hsl(var(--whatsapp-mine))]' : 'bg-white'}`}>
                     {m.sent_by_ai && <p className="mb-0.5 flex items-center gap-1 text-[10px] font-medium text-emerald-700"><Bot className="h-3 w-3" /> Aura IA</p>}
                     <p className="whitespace-pre-wrap break-words">{messageText(m)}</p>
                     <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">

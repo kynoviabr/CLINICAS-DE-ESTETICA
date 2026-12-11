@@ -1064,6 +1064,12 @@ export type Database = {
         }
         Relationships: []
       }
+      user_seen: {
+        Row: { user_id: string; clinic_id: string; area: string; seen_at: string }
+        Insert: { user_id: string; clinic_id: string; area: string; seen_at?: string }
+        Update: { user_id?: string; clinic_id?: string; area?: string; seen_at?: string }
+        Relationships: []
+      }
       day_task_done: {
         Row: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at: string }
         Insert: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at?: string }
@@ -4850,6 +4856,12 @@ export type Database = {
         Returns: Json
       }
       day_task_toggle: { Args: { p_task_key: string; p_day: string }; Returns: boolean }
+      whats_new: { Args: Record<PropertyKey, never>; Returns: Json }
+      mark_seen: { Args: { p_area: string }; Returns: undefined }
+      access_log_page: {
+        Args: { p_kind?: string | null; p_user_id?: string | null; p_patient_id?: string | null; p_from?: string | null; p_to?: string | null; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       day_tasks_import: { Args: { p_task_keys: string[]; p_day: string }; Returns: undefined }
       survey_prepare: { Args: { p_survey_id: string; p_channel: string }; Returns: Json }
       survey_skip: { Args: { p_survey_id: string }; Returns: undefined }

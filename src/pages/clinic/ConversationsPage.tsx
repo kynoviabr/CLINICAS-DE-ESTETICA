@@ -91,7 +91,9 @@ export default function ConversationsPage() {
           {isLoading ? (
             <PageState kind="loading" />
           ) : filtered.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">{conversations?.length ? 'Nada encontrado.' : 'Nenhuma conversa ainda. Quando alguém mandar mensagem, aparece aqui.'}</p>
+            conversations?.length
+              ? <PageState kind="empty" title="Nada encontrado" description="Tente outro nome ou telefone." />
+              : <PageState kind="empty" title="Nenhuma conversa ainda" description="Quando alguém mandar mensagem no WhatsApp da clínica, a conversa aparece aqui." />
           ) : (
             <ul className="max-h-[70vh] divide-y overflow-y-auto">
               {filtered.map((c) => (

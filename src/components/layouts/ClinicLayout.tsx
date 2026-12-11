@@ -12,7 +12,7 @@ import { useAccessControl } from '@/hooks/useAccessControl';
  * Stripe-style clinic shell.
  * - Sidebar: 220px (lg+)
  * - Mobile: 60px sticky top header
- * - Content area uses bg-page (#f6f9fc)
+ * - Content area uses bg-page
  */
 export default function ClinicLayout() {
   const location = useLocation();

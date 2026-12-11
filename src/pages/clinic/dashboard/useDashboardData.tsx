@@ -1,3 +1,4 @@
+import { CHART_PAYMENTS_COLOR } from '@/lib/brand/colors';
 import { useQuery } from '@tanstack/react-query';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useNavigate } from 'react-router-dom';
@@ -489,7 +490,7 @@ export function useDashboardData() {
       { label: 'Propostas', value: totalProposals, color: 'hsl(var(--muted-foreground))' },
       { label: 'Aprovadas', value: acceptedProposals, color: 'hsl(var(--accent))' },
       { label: 'Contratos', value: activeContracts, color: 'hsl(var(--primary))' },
-      { label: 'Pagamentos', value: paidInstallments, color: '#34d399' },
+      { label: 'Pagamentos', value: paidInstallments, color: CHART_PAYMENTS_COLOR },
     ];
   }, [funnelData]);
 

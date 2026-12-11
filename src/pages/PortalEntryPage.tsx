@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
@@ -41,7 +42,7 @@ export default function PortalEntryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  const color = status?.clinic.primary_color || '#059669';
+  const color = status?.clinic.primary_color || PUBLIC_FALLBACK_COLOR;
   const asksWhatsapp = status?.identity_check === 'whatsapp';
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">

@@ -44,4 +44,21 @@ export default tseslint.config(
       "react-refresh/only-export-components": "off",
     },
   },
+  {
+    // Cores fixas (hex) só em src/lib/brand/colors.ts. Nas telas, use tokens do tema.
+    files: ["src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/#[0-9a-fA-F]{3}([0-9a-fA-F]{3}([0-9a-fA-F]{2})?)?(?![0-9a-zA-Z])/]",
+          message: "Cor hex no código: use um token do tema (ex.: bg-primary, text-warning) ou src/lib/brand/colors.ts.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/#[0-9a-fA-F]{3}([0-9a-fA-F]{3}([0-9a-fA-F]{2})?)?(?![0-9a-zA-Z])/]",
+          message: "Cor hex no código: use um token do tema (ex.: bg-primary, text-warning) ou src/lib/brand/colors.ts.",
+        },
+      ],
+    },
+  },
 );

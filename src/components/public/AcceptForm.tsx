@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -51,7 +52,7 @@ export default function AcceptForm({ identityCheck, signerName, requireCpf = fal
       )}
       <button type="submit" disabled={!ready}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-white shadow-sm transition disabled:opacity-50"
-        style={{ backgroundColor: color || '#059669' }}>
+        style={{ backgroundColor: color || PUBLIC_FALLBACK_COLOR }}>
         {busy && <Loader2 className="h-5 w-5 animate-spin" />} {buttonLabel}
       </button>
       <p className="flex items-center gap-1.5 text-xs text-slate-500"><ShieldCheck className="h-3.5 w-3.5" /> Registramos data, hora, aparelho e endereço de rede como prova do aceite.</p>

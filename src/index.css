@@ -6,6 +6,10 @@
 
 @layer base {
   :root {
+    /* WhatsApp: botão e conversa no padrão do app */
+    --whatsapp: 150 79% 27%;
+    --whatsapp-chat: 37 26% 91%;
+    --whatsapp-mine: 112 90% 91%;
     /* ========================================================
        STRIPE-INSPIRED DESIGN SYSTEM (HSL tokens)
        Hex equivalents documented in comments for reference.
