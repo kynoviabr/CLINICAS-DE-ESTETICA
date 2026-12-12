@@ -27,7 +27,7 @@ export const PERMISSION_MODULE: Record<MenuPermissionKey, ModuleKey> = {
   'stock.view': 'core',
   'sessions.view': 'clinical',
   'evolution.view': 'clinical',
-  'photos.view': 'clinical',
+  'photos.view': 'core',
   'feedback.view': 'clinical',
   'reports.view': 'performance',
   'settings.view': 'core',

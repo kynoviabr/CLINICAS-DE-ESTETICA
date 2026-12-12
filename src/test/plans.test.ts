@@ -16,8 +16,8 @@ describe('planos', () => {
     expect(permissionAllowedByPlan(essencial, 'sessions.view')).toBe(false);
   });
 
-  it('Essencial: menu com 10 itens (inclui Estoque)', () => {
-    expect(MENU_PERMISSION_KEYS.filter((k) => permissionAllowedByPlan(essencial, k))).toHaveLength(10);
+  it('Essencial: menu com 11 itens (inclui Estoque e Fotos)', () => {
+    expect(MENU_PERMISSION_KEYS.filter((k) => permissionAllowedByPlan(essencial, k))).toHaveLength(11);
   });
 
   it('abas de Configurações seguem o plano', () => {
@@ -30,5 +30,13 @@ describe('planos', () => {
   it('sem saber os módulos, não esconde nada', () => {
     expect(hasModule(null, 'performance')).toBe(true);
     expect(settingsTabVisible(null, 'goals')).toBe(true);
+  });
+});
+
+describe('fotos e sessões por plano', () => {
+  it('Fotos vale para todos os planos; Sessões só com o módulo clínico', () => {
+    const essencial = new Set(['core', 'crm', 'automation']);
+    expect(permissionAllowedByPlan(essencial, 'photos.view')).toBe(true);
+    expect(permissionAllowedByPlan(essencial, 'sessions.view')).toBe(false);
   });
 });
