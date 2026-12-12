@@ -21,6 +21,7 @@ import { isLeanPlan } from '@/lib/plans';
 import { useClinicFeatures } from '@/hooks/useClinicFeatures';
 import type { MenuPermissionKey } from '@/lib/accessPermissions';
 import { BiometricToggle } from '@/components/BiometricLock';
+import { clinicMonogram } from '@/lib/ux/monogram';
 import { cn } from '@/lib/utils';
 import NotificationBell from '@/components/NotificationBell';
 import { roleLabelMap } from '@/hooks/useStaffDirectory';
@@ -72,7 +73,8 @@ export default function ClinicSidebar() {
   const narrow = isTablet || collapsed;
   const userName = (user?.user_metadata?.full_name as string | undefined) || user?.email || 'Minha conta';
   const initials = userName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
-  const { clinicName, logoUrl } = useBranding();
+  const { clinicName } = useBranding();
+  const monogram = clinicMonogram(clinicName);
   const { role } = useUserRole();
   const { has, loading: accessLoading } = useAccessControl();
   const { planName, modules } = useClinicPlan();
@@ -157,13 +159,7 @@ export default function ClinicSidebar() {
       >
         <div className="flex h-14 items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-3">
-            {logoUrl ? (
-              <img src={logoUrl} alt={clinicName} className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white/20" />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary">
-                <Stethoscope className="h-4 w-4 text-primary-foreground" />
-              </div>
-            )}
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-[13px] font-semibold italic tracking-tight text-primary-foreground ring-2 ring-white/15 shadow-md shadow-black/20">{monogram}</div>
             <div className="min-w-0 leading-tight">
               <p className="truncate font-heading text-[15px] font-semibold text-white">{clinicName}</p>
               {planName && <p className="text-[10px] font-medium uppercase tracking-wider text-white/50">Plano {planName}</p>}
@@ -235,13 +231,7 @@ export default function ClinicSidebar() {
         {/* Logo e o botão de recolher, no topo do menu */}
         <div className={cn('hidden md:flex shrink-0', narrow ? 'flex-col items-center gap-2 px-2 pb-1 pt-4' : 'h-16 items-center gap-2 pl-4 pr-2 pt-1')}>
           <div className={cn('flex min-w-0 items-center gap-2.5', !narrow && 'flex-1')}>
-            {logoUrl ? (
-              <img src={logoUrl} alt={clinicName} className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white/15" />
-            ) : (
-              <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-glow">
-                <Stethoscope className="w-4.5 h-4.5 text-primary-foreground" />
-              </div>
-            )}
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-[13px] font-semibold italic tracking-tight text-primary-foreground ring-2 ring-white/15 shadow-md shadow-black/20">{monogram}</div>
             <div className={cn('min-w-0', narrow && 'md:hidden')}>
               <h1 className="font-heading font-semibold text-white text-[14px] leading-tight tracking-tight line-clamp-2" title={clinicName}>
                 {clinicName}
