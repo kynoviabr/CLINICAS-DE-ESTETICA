@@ -44,8 +44,8 @@ describe('navGroups', () => {
     const total = g.top.length + g.sections.reduce((s, x) => s + x.items.length, 0);
     expect(total).toBe(items.length);
   });
-  it('todas as 20 telas antigas têm seção', () => {
-    expect(Object.keys(NAV_SECTION_OF).length).toBe(21);
+  it('todas as telas do menu têm seção', () => {
+    expect(Object.keys(NAV_SECTION_OF).length).toBe(20);
   });
 });
 

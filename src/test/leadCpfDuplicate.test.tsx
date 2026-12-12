@@ -54,6 +54,6 @@ describe('CPF do lead já usado por uma paciente', () => {
     renderStatus();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     expect(screen.queryByText(/É a mesma pessoa\?/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Cadastro feito pelo lead/)).toBeInTheDocument();
+    expect(screen.getByText(/Cadastro feito pelo contato/)).toBeInTheDocument();
   });
 });

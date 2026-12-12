@@ -80,7 +80,7 @@ export function LeadSignupButton({ lead, className }: { lead: Lead; className?: 
                   <BrandButton className="w-full" disabled={!lead.phone}><MessageCircle className="h-4 w-4" /> WhatsApp</BrandButton>
                 </a>
               </div>
-              {!lead.phone && <p className="text-xs text-muted-foreground">Lead sem telefone: copie e envie pelo canal da conversa.</p>}
+              {!lead.phone && <p className="text-xs text-muted-foreground">Contato sem telefone: copie e envie pelo canal da conversa.</p>}
             </div>
           )}
         </DialogContent>
@@ -95,7 +95,7 @@ type CpfMatch = { type: 'patient' | 'lead'; id: string; full_name: string; creat
 export const LEAD_CPF_INPUT_ID = 'lead-drawer-cpf';
 
 /**
- * Selo "Cadastro feito pelo lead" e avisos para a equipe. CPF repetido vira uma decisão:
+ * Selo "Cadastro feito pelo contato" e avisos para a equipe. CPF repetido vira uma decisão:
  * "É a mesma pessoa" (liga o lead à paciente que já existe) ou "Não é" (corrigir o CPF).
  */
 export function LeadSignupStatus({ lead, onLinked }: { lead: Lead; onLinked?: (patientId: string) => void }) {
@@ -124,7 +124,7 @@ export function LeadSignupStatus({ lead, onLinked }: { lead: Lead; onLinked?: (p
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['crm-leads'] });
       qc.invalidateQueries({ queryKey: ['lead-cpf-matches', lead.id] });
-      toast({ title: 'Lead ligado à paciente', description: `${r.patient_name}: propostas, vendas e a conversa do WhatsApp passam a usar a ficha dela.` });
+      toast({ title: 'Contato ligado à paciente', description: `${r.patient_name}: propostas, vendas e a conversa do WhatsApp passam a usar a ficha dela.` });
       onLinked?.(r.patient_id);
     },
     onError: (e: Error) => toast({ title: 'Não foi possível ligar', description: e.message, variant: 'destructive' }),
@@ -144,7 +144,7 @@ export function LeadSignupStatus({ lead, onLinked }: { lead: Lead; onLinked?: (p
   return (
     <div className={`mb-3 space-y-2 rounded-xl border px-3 py-2 text-sm ${showDuplicate ? 'border-amber-300 bg-amber-50/70' : 'border-emerald-200 bg-emerald-50/70'}`}>
       <p className="flex items-center gap-2 font-medium text-emerald-800">
-        <CheckCircle2 className="h-4 w-4" /> Cadastro feito pelo lead em {format(parseISO(lead.signup_completed_at), 'dd/MM/yyyy HH:mm')}
+        <CheckCircle2 className="h-4 w-4" /> Cadastro feito pelo contato em {format(parseISO(lead.signup_completed_at), 'dd/MM/yyyy HH:mm')}
       </p>
 
       {showDuplicate && (

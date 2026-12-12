@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { PageState } from '@/components/ui/page-state';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { ChevronLeft, ChevronRight, FileBarChart, Wallet, MessageCircle, Pencil, Receipt, RotateCcw, Target } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageCircle, Pencil, RotateCcw, Target } from 'lucide-react';
 import { useClinicFeatures } from '@/hooks/useClinicFeatures';
 import { supabase } from '@/integrations/supabase/client';
 import { useBranding } from '@/contexts/BrandingContext';
@@ -128,14 +128,8 @@ export default function SimpleFinancePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Financeiro" description="O que entrou, o que vai entrar e quem está em atraso.">
+      <PageHeader title="Financeiro" description="O que entrou, o que vai entrar e quem está em atraso." embedded>
         <Link to="/clinic/finance/contracts" className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver por contrato</Link>
-        {isEnabled('expenses') && (
-          <Link to="/clinic/despesas"><BrandButton variant="outline"><Receipt className="h-4 w-4" /> Despesas</BrandButton></Link>
-        )}
-        <Link to="/clinic/financeiro/recebimentos"><BrandButton variant="outline"><Wallet className="h-4 w-4" /> Por forma de pagamento</BrandButton></Link>
-        <Link to="/clinic/financeiro/caixa"><BrandButton variant="outline"><Wallet className="h-4 w-4" /> Fluxo de caixa</BrandButton></Link>
-        <Link to="/clinic/financeiro/dre"><BrandButton><FileBarChart className="h-4 w-4" /> DRE</BrandButton></Link>
       </PageHeader>
 
       {/* Resumo do mês compacto: mês, recebido, meta e potencial numa faixa só. */}

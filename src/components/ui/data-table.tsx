@@ -50,7 +50,7 @@ export function DataTable<T>(p: Props<T>) {
     const items = (p.actions ?? []).filter((a) => !a.hidden?.(row));
     if (!items.length) return null;
     return (
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger className="rounded p-1.5 text-muted-foreground hover:bg-secondary" aria-label="Ações" onClick={(e) => e.stopPropagation()}>
           <MoreHorizontal className="h-4 w-4" />
         </DropdownMenuTrigger>

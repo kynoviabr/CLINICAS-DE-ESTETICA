@@ -22,7 +22,7 @@ function when(iso: string | null) {
 
 function ContactTag({ c }: { c: WaConversation }) {
   if (c.patient_id) return <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">Paciente</span>;
-  if (c.lead_id) return <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">Lead</span>;
+  if (c.lead_id) return <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">Contato</span>;
   return null;
 }
 
@@ -132,7 +132,7 @@ export default function ConversationsPage() {
               {selected.patient_id ? (
                 <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/patients/${selected.patient_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Ficha</BrandButton>
               ) : selected.lead_id ? (
-                <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/crm?leadId=${selected.lead_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Lead</BrandButton>
+                <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/crm?leadId=${selected.lead_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Contato</BrandButton>
               ) : null}
             </div>
             <ConversationThread key={selected.id} conversation={selected} className="h-[calc(100vh-260px)] min-h-[420px]" />

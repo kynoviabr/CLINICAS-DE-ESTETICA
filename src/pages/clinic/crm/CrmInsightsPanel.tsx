@@ -52,7 +52,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
                 <AlertTriangle className="h-4 w-4 text-rose-500" />
               </div>
               <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">{commercialInsights.stalledLeads.length}</p>
-              <p className="mt-0.5 text-[11px] text-rose-700">Leads sem avanço recente</p>
+              <p className="mt-0.5 text-[11px] text-rose-700">Contatos sem avanço recente</p>
             </button>
             <button
               type="button"
@@ -64,7 +64,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
                 <CalendarDays className="h-4 w-4 text-sky-500" />
               </div>
               <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">{commercialInsights.nextEvaluations}</p>
-              <p className="mt-0.5 text-[11px] text-sky-700">Leads aguardando comparecimento</p>
+              <p className="mt-0.5 text-[11px] text-sky-700">Contatos aguardando comparecimento</p>
             </button>
             <button
               type="button"
@@ -76,7 +76,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
                 <TrendingUp className="h-4 w-4 text-fuchsia-500" />
               </div>
               <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">{commercialInsights.highPriority}</p>
-              <p className="mt-0.5 text-[11px] text-fuchsia-700">Leads que precisam de atenção especial</p>
+              <p className="mt-0.5 text-[11px] text-fuchsia-700">Contatos que precisam de atenção especial</p>
             </button>
             <button
               type="button"
@@ -88,7 +88,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
                 <MessageSquare className="h-4 w-4 text-orange-500" />
               </div>
               <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">{commercialInsights.overdueFollowUps}</p>
-              <p className="mt-0.5 text-[11px] text-orange-700">Leads com próxima ação vencida</p>
+              <p className="mt-0.5 text-[11px] text-orange-700">Contatos com próxima ação vencida</p>
             </button>
             <button
               type="button"
@@ -103,7 +103,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
               <p className="mt-0.5 text-[11px] text-amber-700">
                 {commercialInsights.overdueFollowUps > 0
                   ? `${commercialInsights.overdueFollowUps} follow-up${commercialInsights.overdueFollowUps > 1 ? 's' : ''} atrasado${commercialInsights.overdueFollowUps > 1 ? 's' : ''}`
-                  : 'Leads com proposta em andamento'}
+                  : 'Contatos com proposta em andamento'}
               </p>
             </button>
             <button
@@ -116,7 +116,7 @@ export function CrmInsightsPanel({ ctx }: { ctx: CrmPageController }) {
                 <UserCheck2 className="h-4 w-4 text-emerald-500" />
               </div>
               <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">{commercialInsights.withoutOwner.length}</p>
-              <p className="mt-0.5 text-[11px] text-emerald-700">Leads sem dono atribuído</p>
+              <p className="mt-0.5 text-[11px] text-emerald-700">Contatos sem dono atribuído</p>
             </button>
             <button
               type="button"

@@ -4,7 +4,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
 
 /**
- * Stripe-inspired tabs. Underline-style triggers on a subtle bg.
+ * Abas em pílula: fundo suave e a aba ativa na cor da marca. Vale para todas as telas.
  */
 const Tabs = TabsPrimitive.Root;
 
@@ -15,7 +15,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-btn bg-bg-subtle p-1 text-[hsl(var(--text-secondary))]",
+      "inline-flex min-h-10 items-center justify-center gap-1 rounded-full bg-muted/70 p-1 text-[hsl(var(--text-secondary))]",
       className,
     )}
     {...props}
@@ -30,12 +30,12 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-[4px] px-3 py-1.5 text-sm font-medium",
-      "transition-all duration-200 ease-stripe",
-      "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-stripe-sm",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium",
+      "transition-colors duration-150 ease-stripe motion-reduce:transition-none",
+      "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-stripe-sm",
       "focus-visible:outline-none focus-visible:shadow-focus-ring",
       "disabled:pointer-events-none disabled:opacity-50",
-      "hover:text-foreground",
+      "hover:text-foreground data-[state=active]:hover:text-primary-foreground",
       className,
     )}
     {...props}

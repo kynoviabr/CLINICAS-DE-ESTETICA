@@ -185,7 +185,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
               </div>
     
               <Tabs defaultValue="general">
-                <TabsList className="mb-3 w-full justify-start overflow-x-auto rounded-lg bg-slate-100/80 p-1">
+                <TabsList className="mb-3 w-full justify-start overflow-x-auto">
                   <TabsTrigger value="general">Dados Gerais</TabsTrigger>
                   <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
                   <TabsTrigger value="interactions">Interações</TabsTrigger>

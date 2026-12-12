@@ -312,7 +312,7 @@ export default function MeuDiaPage() {
     if (error) throw error;
     setLeadForm({ name: '', phone: '', interest: '' });
     setNewLeadOpen(false);
-  }, 'Interessada cadastrada');
+  }, 'Contato cadastrado');
 
   const markLost = () => run('lost', async () => {
     if (!lostLead) return;
@@ -361,7 +361,7 @@ export default function MeuDiaPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <BrandButton variant="outline" onClick={() => navigate('/clinic/appointments?openNew=1')}><CalendarPlus className="h-4 w-4" /> Agendar</BrandButton>
-          <BrandButton variant="outline" onClick={() => setNewLeadOpen(true)}><UserPlus className="h-4 w-4" /> Interessada</BrandButton>
+          <BrandButton variant="outline" onClick={() => setNewLeadOpen(true)}><UserPlus className="h-4 w-4" /> Contato</BrandButton>
           <BrandButton onClick={() => navigate('/clinic/proposals?openNew=1')}><Plus className="h-4 w-4" /> Nova proposta</BrandButton>
         </div>
       </div>
@@ -449,11 +449,11 @@ export default function MeuDiaPage() {
         </Card>
       </div>
 
-      {/* Interessadas */}
+      {/* Contatos */}
       <Card className="shadow-card">
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <CardTitle className="text-base">Interessadas</CardTitle>
+            <CardTitle className="text-base">Contatos</CardTitle>
             <Link to="/clinic/crm" className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver todas</Link>
           </div>
         </CardHeader>
@@ -549,7 +549,7 @@ export default function MeuDiaPage() {
               <CardTitle className="flex items-center gap-2 text-base">
                 <Receipt className="h-4 w-4" /> Contas a Pagar
               </CardTitle>
-              <Link to="/clinic/despesas" className="text-sm font-medium text-primary underline-offset-2 hover:underline">
+              <Link to="/clinic/financeiro?aba=a-pagar" className="text-sm font-medium text-primary underline-offset-2 hover:underline">
                 Abrir despesas
               </Link>
             </div>

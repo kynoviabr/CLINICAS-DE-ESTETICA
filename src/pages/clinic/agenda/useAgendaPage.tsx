@@ -337,7 +337,7 @@ export function useAgendaPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['appointment-waitlist'] });
-      toast({ title: 'Lead/paciente adicionado à lista de espera' });
+      toast({ title: 'Contato/paciente adicionado à lista de espera' });
       resetWaitlistForm();
     },
     onError: (err: Error) => {
@@ -464,6 +464,7 @@ export function useAgendaPage() {
     : format(currentDate, "EEEE, dd 'de' MMMM", { locale: ptBR });
 
   return {
+    appointmentsLoaded: part1.appointmentsLoaded,
     clinicId,
     user,
     role,

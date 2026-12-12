@@ -4,7 +4,7 @@ import { formatBRL } from '@/lib/proposals/sale';
 // ---------- Funil de interessadas (4 colunas fixas sobre as etapas do CRM) ----------
 
 export const FUNNEL_COLUMNS = [
-  { key: 'interessada', label: 'Interessada', stages: ['new_lead', 'contacted', 'scheduling'] },
+  { key: 'interessada', label: 'Contato', stages: ['new_lead', 'contacted', 'scheduling'] },
   { key: 'avaliacao', label: 'Avaliação marcada', stages: ['scheduled'] },
   { key: 'proposta', label: 'Proposta enviada', stages: ['proposal_sent', 'negotiating', 'attended'] },
   { key: 'fechou', label: 'Fechou no mês', stages: ['closed_won'] },

@@ -1,3 +1,4 @@
+import { PageState } from '@/components/ui/page-state';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, BarChart3, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
@@ -47,6 +48,9 @@ export default function CrmPage() {
     setDetailsExpanded,
     setQuickCreateOpen,
     leads,
+    isLoading,
+    searchParams,
+    setSearchParams,
     configuredStages,
     visibleStages,
     staff,
@@ -70,7 +74,7 @@ export default function CrmPage() {
   }, [params, setParams, setQuickCreateOpen]);
   return (
     <div>
-      <PageHeader title="CRM Kanban" description="Funil comercial de leads e avaliações da clínica">
+      <PageHeader title="CRM Kanban" description="Funil comercial de contatos e avaliações da clínica">
         <div className="flex gap-2">
           <BrandButton variant="outline" onClick={() => navigate('/clinic/appointments')}>
             <CalendarDays className="w-4 h-4" />
@@ -78,11 +82,11 @@ export default function CrmPage() {
           </BrandButton>
           <BrandButton onClick={() => setQuickCreateOpen(true)}>
             <Plus className="w-4 h-4" />
-            Novo Lead
+            Novo contato
           </BrandButton>
         </div>
       </PageHeader>
-      <WhatsNewBanner area="crm" />
+      <WhatsNewBanner area="crm" onView={(since) => { const next = new URLSearchParams(searchParams); next.set('novos', since); setSearchParams(next, { replace: true }); }} />
 
       <Card className="mb-3 border-slate-200 bg-white/95 shadow-sm">
         <CardContent className="space-y-3 p-3">
@@ -93,7 +97,7 @@ export default function CrmPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar por nome, telefone ou CPF"
-                aria-label="Buscar lead"
+                aria-label="Buscar contato"
                 className="h-10 rounded-lg border-slate-200 bg-slate-50/80 pl-10 text-sm"
               />
             </div>
@@ -168,7 +172,7 @@ export default function CrmPage() {
 
           {/* Números do funil numa linha só: informam sem ocupar a tela. */}
           <dl className="flex flex-wrap gap-x-6 gap-y-1 border-t border-slate-100 pt-2.5 text-sm text-slate-600">
-            <div className="flex items-baseline gap-1.5"><dd className="font-semibold text-slate-900">{topKpis.total}</dd><dt>{topKpis.total === 1 ? 'lead em aberto' : 'leads em aberto'}</dt></div>
+            <div className="flex items-baseline gap-1.5"><dd className="font-semibold text-slate-900">{topKpis.total}</dd><dt>{topKpis.total === 1 ? 'contato em aberto' : 'contatos em aberto'}</dt></div>
             <div className="flex items-baseline gap-1.5"><dt>Conversão</dt><dd className="font-semibold text-slate-900">{topKpis.conversion}%</dd></div>
             <div className="flex items-baseline gap-1.5"><dt>Ticket médio</dt><dd className="font-semibold text-slate-900">{formatBRL0(topKpis.ticket)}</dd></div>
             <div className="flex items-baseline gap-1.5"><dt>No funil</dt><dd className="font-semibold text-slate-900">{formatBRL0(topKpis.pipelineValue)}</dd></div>
@@ -219,7 +223,15 @@ export default function CrmPage() {
         </div>
       )}
 
-      {viewMode === 'origins' ? <CrmOriginsPanel /> : <CrmBoard ctx={ctx} />}
+      {viewMode === 'origins' ? <CrmOriginsPanel />
+        : !isLoading && leads.length === 0 ? (
+          <PageState
+            kind="empty"
+            title="Ninguém no funil ainda"
+            description="Cadastre o primeiro contato para acompanhar a conversa até a venda."
+            action={<BrandButton onClick={() => setQuickCreateOpen(true)}><Plus className="h-4 w-4" /> Novo contato</BrandButton>}
+          />
+        ) : <CrmBoard ctx={ctx} />}
 
       <QuickCreateLeadDialog ctx={ctx} />
 
