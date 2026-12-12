@@ -7,6 +7,8 @@ export type ChartProcedure = {
   lot?: string | null;
   expiry?: string | null; // MM/AAAA
   quantity?: number | null;
+  /** Texto digitado no campo Quantidade (só na tela; não vai para o banco). */
+  quantityText?: string;
   unit?: string | null;
   area?: string | null;
 };
@@ -76,6 +78,25 @@ export function procedureLine(p: ChartProcedure): string {
   if (p.quantity != null) parts.push(`${String(p.quantity).replace('.', ',')}${p.unit ? ` ${p.unit}` : ''}`);
   if (p.area) parts.push(p.area);
   return parts.join(' · ');
+}
+
+/** Campo Quantidade: aceita só números e uma vírgula (até 2 casas). */
+export function maskQuantity(raw: string): string {
+  const s = raw.replace(/\./g, ',').replace(/[^\d,]/g, '');
+  const [int, ...rest] = s.split(',');
+  if (!rest.length) return int.slice(0, 6);
+  return `${int.slice(0, 6) || '0'},${rest.join('').slice(0, 2)}`;
+}
+
+/** Converte o texto da quantidade em número (vazio = sem quantidade). */
+export function parseQuantity(text: string): number | null {
+  const n = Number(text.replace(',', '.'));
+  return text.trim() === '' || Number.isNaN(n) ? null : n;
+}
+
+/** Mostra a quantidade salva no formato brasileiro (0.5 → "0,5"). */
+export function quantityToText(q: number | null | undefined): string {
+  return q == null || Number.isNaN(q) ? '' : String(q).replace('.', ',');
 }
 
 /** Limpa a lista antes de salvar: tira linhas sem produto e campos vazios. */

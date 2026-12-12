@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { SendAnamneseLink } from '@/components/anamnese/SendAnamneseLink';
 import { AftercareDialog } from '@/components/aftercare/AftercareDialog';
 import { withSignedUrls } from '@/lib/photos/sign';
-import {
+import { maskQuantity, parseQuantity, quantityToText,
   CHART_KINDS, UNITS, chartError, cleanProcedures, expiredMessage, expiryExpired, expiryValid, maskExpiry, procedureLine,
   type ChartData, type ChartItem, type ChartProcedure,
 } from '@/lib/chart/chart';
@@ -344,16 +344,16 @@ function NoteComposer({ patientId, clinicId, correcting, onCancelCorrection, onS
                       <SelectContent>{costItems.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{c.brand ? ` · ${c.brand}` : ''}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
-                  <Input value={p.product} onChange={(e) => update(i, { product: e.target.value, cost_item_id: null })} placeholder="Ou digite o produto" aria-label="Produto" />
+                  <Input value={p.product} onChange={(e) => update(i, { product: e.target.value, cost_item_id: null })} maxLength={120} placeholder="Ou digite o produto" aria-label="Produto" />
                 </div>
                 <Button variant="ghost" size="icon" aria-label="Remover produto" onClick={() => setProcs((ps) => ps.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div><Label className="text-xs">Marca</Label><Input value={p.brand ?? ''} onChange={(e) => update(i, { brand: e.target.value })} /></div>
-                <div><Label className="text-xs">Lote</Label><Input value={p.lot ?? ''} onChange={(e) => update(i, { lot: e.target.value.toUpperCase() })} /></div>
+                <div><Label className="text-xs">Marca</Label><Input value={p.brand ?? ''} onChange={(e) => update(i, { brand: e.target.value })} maxLength={80} /></div>
+                <div><Label className="text-xs">Lote</Label><Input value={p.lot ?? ''} onChange={(e) => update(i, { lot: e.target.value.toUpperCase() })} maxLength={40} /></div>
                 <div><Label className="text-xs">Validade (MM/AAAA)</Label><Input value={p.expiry ?? ''} inputMode="numeric" placeholder="06/2027" onChange={(e) => update(i, { expiry: maskExpiry(e.target.value) })} /></div>
-                <div><Label className="text-xs">Região</Label><Input value={p.area ?? ''} onChange={(e) => update(i, { area: e.target.value })} /></div>
-                <div><Label className="text-xs">Quantidade</Label><Input inputMode="decimal" value={p.quantity ?? ''} onChange={(e) => { const v = e.target.value.replace(',', '.'); update(i, { quantity: v === '' ? null : Number(v) }); }} /></div>
+                <div><Label className="text-xs">Região</Label><Input value={p.area ?? ''} onChange={(e) => update(i, { area: e.target.value })} maxLength={80} /></div>
+                <div><Label className="text-xs">Quantidade</Label><Input inputMode="decimal" placeholder="Ex.: 0,5" value={p.quantityText ?? quantityToText(p.quantity)} onChange={(e) => { const t = maskQuantity(e.target.value); update(i, { quantityText: t, quantity: parseQuantity(t) }); }} /></div>
                 <div>
                   <Label className="text-xs">Unidade</Label>
                   <Select value={p.unit ?? 'U'} onValueChange={(v) => update(i, { unit: v })}>
