@@ -444,9 +444,11 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
   });
 
   const reassignProfessionalMutation = useMutation({
-    mutationFn: async () => {
+    // target: escolha feita agora (salva ao escolher); sem ele, usa o valor do campo.
+    mutationFn: async (target?: string) => {
       if (!clinicId || !viewAppt) return;
-      const nextProfessionalId = reassignProfessional === 'unassigned' ? null : reassignProfessional;
+      const choice = target ?? reassignProfessional;
+      const nextProfessionalId = choice === 'unassigned' ? null : choice;
       if ((viewAppt.professional_id || null) === nextProfessionalId) return;
 
       const start = getAppointmentStartDate(viewAppt);
@@ -470,12 +472,12 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
         .eq('clinic_id', clinicId);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, target) => {
       if (!viewAppt) return;
-      const nextProfessionalId = reassignProfessional === 'unassigned' ? null : reassignProfessional;
+      const choice = target ?? reassignProfessional;
+      const nextProfessionalId = choice === 'unassigned' ? null : choice;
       setViewAppt({ ...viewAppt, professional_id: nextProfessionalId });
       qc.invalidateQueries({ queryKey: ['appointments'] });
-      toast({ title: 'Profissional reatribuído!' });
     },
     onError: (error) => toast({ title: 'Não foi possível reatribuir', description: error.message, variant: 'destructive' }),
   });

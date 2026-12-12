@@ -32,7 +32,7 @@ export default function SettingsNav({ value, onChange, isVisible }: Props) {
           </SelectContent>
         </Select>
       </div>
-      <nav aria-label="Seções das configurações" className="hidden lg:block lg:sticky lg:top-6 lg:self-start space-y-4">
+      <nav aria-label="Seções das configurações" className="hidden lg:block lg:sticky lg:top-20 lg:self-start space-y-4">
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Procurar ajuste" className="pl-8" aria-label="Procurar ajuste" />

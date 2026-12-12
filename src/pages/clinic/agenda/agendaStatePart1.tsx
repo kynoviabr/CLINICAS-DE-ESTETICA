@@ -29,6 +29,11 @@ export function useAgendaStatePart1() {
     return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date();
   });
   const [viewMode, setViewMode] = useUrlState<ViewMode>('visao', 'month', ['month', 'week', 'day']);
+  // A busca e o sino mudam ?data= com a Agenda já aberta: acompanha a cada mudança.
+  const dataParam = searchParams.get('data');
+  useEffect(() => {
+    if (dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam)) setCurrentDate(new Date(`${dataParam}T12:00:00`));
+  }, [dataParam]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewAppt, setViewAppt] = useState<AppointmentRow | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
