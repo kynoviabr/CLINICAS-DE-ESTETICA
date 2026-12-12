@@ -2,6 +2,7 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { BrandBadge, type BadgeStatus } from '@/components/ui/brand-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+import { useAccessControl } from '@/hooks/useAccessControl';
 import type { Database } from '@/integrations/supabase/types';
 
 
@@ -16,6 +17,8 @@ export function AppointmentsTab({ v }: { v: PatientView }) {
   const {
     navigate, appointments, openPatientAgenda,
   } = v;
+  // Sem o módulo de Sessões no plano (ou sem permissão), o botão não aparece.
+  const canSessions = useAccessControl().has('sessions.view');
   return (
     <>
       <Card className="shadow-card">
@@ -47,7 +50,7 @@ export function AppointmentsTab({ v }: { v: PatientView }) {
                   </div>
                   <div className="flex items-center gap-2 self-start md:self-center">
                     <BrandBadge status={a.status as BadgeStatus} />
-                    {['confirmed', 'in_progress'].includes(a.status) && (
+                    {canSessions && ['confirmed', 'in_progress'].includes(a.status) && (
                       <BrandButton
                         size="sm"
                         variant="outline"
