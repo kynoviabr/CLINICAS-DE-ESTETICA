@@ -1,9 +1,8 @@
 import LgpdPanel from '@/components/patient/LgpdPanel';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Edit, NotebookPen } from 'lucide-react';
+import { Edit } from 'lucide-react';
 
-import { parsePatientNotes, getLatestPatientNoteText } from '@/lib/patients/notesHistory';
 import { formatCpf } from '@/lib/patients/validation';
 
 
@@ -16,7 +15,7 @@ import { formatDateOnly } from '@/lib/dateOnly';
 /** Ficha do paciente > aba "data". */
 export function DataTab({ v }: { v: PatientView }) {
   const {
-    setPatientTab, id, role, patient, openEditPatient,
+    id, role, patient, openEditPatient,
   } = v;
   return (
     <>
@@ -47,18 +46,6 @@ export function DataTab({ v }: { v: PatientView }) {
               </div>
             ))}
           </dl>
-          {patient.notes && (
-            <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <dt className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Última observação</dt>
-                <dd className="text-sm text-foreground whitespace-pre-wrap">{getLatestPatientNoteText(patient.notes)}</dd>
-              </div>
-              <BrandButton size="sm" variant="ghost" onClick={() => setPatientTab('notes')} className="self-start sm:self-auto text-primary">
-                <NotebookPen className="w-3.5 h-3.5 mr-1" />
-                Ver histórico ({parsePatientNotes(patient.notes).length})
-              </BrandButton>
-            </div>
-          )}
 
         </CardContent>
       </Card>

@@ -57,7 +57,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       return;
     }
     if (filter === 'proposal_open') {
-      setStageFilter('proposal_sent');
+      setStageFilter('scheduled');
     }
   };
 
@@ -89,7 +89,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       if (insightFilter === 'scheduled') return lead.kanban_stage === 'scheduled';
       if (insightFilter === 'overdue_follow_up') return !!lead.next_action_at && new Date(lead.next_action_at).getTime() < Date.now();
       if (insightFilter === 'high_priority') return lead.priority_level === 'high';
-      if (insightFilter === 'proposal_open') return lead.kanban_stage === 'proposal_sent';
+      if (insightFilter === 'proposal_open') return lead.kanban_stage === 'scheduled' && !!lead.proposal_sent_at;
       return true;
     }).sort((a, b) => {
       const priorityDiff = getPriorityRank(a.priority_level) - getPriorityRank(b.priority_level);
@@ -128,7 +128,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       return sum + Number(proposal?.final_amount || 0);
     }, 0);
     const pipelineValue = filteredLeads
-      .filter((lead) => lead.kanban_stage === 'proposal_sent')
+      .filter((lead) => lead.kanban_stage === 'scheduled' && !!lead.proposal_sent_at)
       .reduce((sum, lead) => {
         const proposal = proposalMap[lead.proposal_id || ''];
         return sum + Number(proposal?.final_amount || 0);
@@ -156,7 +156,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
 
     const nextEvaluations = baseFilteredLeads.filter((lead) => lead.kanban_stage === 'scheduled').length;
     const highPriority = baseFilteredLeads.filter((lead) => lead.priority_level === 'high').length;
-    const awaitingProposalResponse = baseFilteredLeads.filter((lead) => lead.kanban_stage === 'proposal_sent').length;
+    const awaitingProposalResponse = baseFilteredLeads.filter((lead) => lead.kanban_stage === 'scheduled' && !!lead.proposal_sent_at).length;
     const overdueFollowUps = baseFilteredLeads.filter((lead) => !!lead.next_action_at && new Date(lead.next_action_at).getTime() < now).length;
 
     const topSources = Object.entries(
@@ -274,13 +274,13 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         requestPayload = stripUnsupportedLeadFields(requestPayload, missingColumn);
       }
 
-      throw new Error('Não foi possível criar o lead com a estrutura atual do banco.');
+      throw new Error('Não foi possível criar o contato com a estrutura atual do banco.');
     },
     onSuccess: (lead) => {
       qc.invalidateQueries({ queryKey: ['crm-leads'] });
       setQuickCreateOpen(false);
       setQuickForm({ full_name: '', phone: '', cpf: '', email: '', zip_code: '', address: '', city: '', state: '', source: '', priority_level: 'medium', assigned_to: 'unassigned', treatment: 'none', notes: '' });
-      toast({ title: 'Lead criado', description: `${lead.full_name} entrou em Novo Lead.` });
+      toast({ title: 'Contato criado', description: `${lead.full_name} entrou em Novo Contato.` });
     },
     onError: (error: Error) => toast({ title: 'Erro', description: error.message, variant: 'destructive' }),
   });
@@ -288,7 +288,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
   const createProposalFromCrmMutation = useMutation({
     mutationFn: async () => {
       if (!clinicId || !proposalLead || !proposalPatientId) {
-        throw new Error('Selecione um lead válido para criar a proposta.');
+        throw new Error('Selecione um contato válido para criar a proposta.');
       }
       if (proposalItems.length === 0) {
         throw new Error('Inclua ao menos um tratamento na proposta.');
@@ -329,7 +329,6 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         .update({
           patient_id: proposalPatientId,
           proposal_id: proposal.id,
-          kanban_stage: 'proposal_sent',
         })
         .eq('clinic_id', clinicId)
         .eq('id', proposalLead.id);
@@ -354,7 +353,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       qc.invalidateQueries({ queryKey: ['crm-all-proposals'] });
       qc.invalidateQueries({ queryKey: ['proposals'] });
       setLeadDrawer((current) => current?.id === proposal.leadId
-        ? { ...current, patient_id: proposal.patient_id, proposal_id: proposal.id, kanban_stage: 'proposal_sent' }
+        ? { ...current, patient_id: proposal.patient_id, proposal_id: proposal.id, kanban_stage: 'scheduled', proposal_sent_at: new Date().toISOString() }
         : current
       );
       resetProposalDialog();
@@ -427,14 +426,8 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       performed_by: user?.id || null,
     });
     if (error) throw error;
-
-    if (autoAdvance && lead.kanban_stage === 'new_lead') {
-      const { error: updateError } = await supabase.from('leads')
-        .update({ kanban_stage: 'contacted' })
-        .eq('clinic_id', lead.clinic_id)
-        .eq('id', lead.id);
-      if (updateError) throw updateError;
-    }
+    // Contato registrado: o banco passa o lead para Conversa Inicial.
+    void autoAdvance;
   }
 
   async function transitionLeadStage({
@@ -449,11 +442,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
     lostReasonNotes?: string;
   }) {
     if (['closed_won', 'closed_lost'].includes(lead.kanban_stage) && role !== 'admin' && targetStage !== lead.kanban_stage) {
-      throw new Error('Apenas admin pode reabrir lead fechado ou perdido.');
-    }
-
-    if (targetStage === 'proposal_sent' && !lead.proposal_id) {
-      throw new Error('Crie ou vincule uma proposta antes de mover para Proposta Enviada.');
+      throw new Error('Apenas admin pode reabrir contato fechado ou perdido.');
     }
 
     let nextPatientId = lead.patient_id;
@@ -462,39 +451,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       kanban_stage: targetStage,
     };
 
-    if (targetStage === 'scheduled') {
-      if (!lead.appointment_id) {
-        throw new Error('Para mover para Agendado, primeiro confirme data, hora e profissional na Agenda.');
-      }
-
-      const { data: appointment, error } = await supabase.from('appointments')
-        .select('id, professional_id, start_time, scheduled_at, status')
-        .eq('clinic_id', lead.clinic_id)
-        .eq('lead_id', lead.id)
-        .eq('id', lead.appointment_id)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!appointment) {
-        throw new Error('Agendamento vinculado não encontrado. Abra a Agenda e confirme data, hora e profissional antes de mover.');
-      }
-      if (!appointment.professional_id || !(appointment.start_time || appointment.scheduled_at)) {
-        throw new Error('O agendamento precisa ter profissional, data e hora confirmados antes de mover para Agendado.');
-      }
-      if (!isSchedulableAppointmentStatus(appointment.status)) {
-        throw new Error('O agendamento vinculado precisa estar com status Agendado ou Confirmado.');
-      }
-    }
-
-    if (targetStage === 'proposal_sent' && lead.appointment_id) {
-      const { error } = await supabase.from('appointments')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-        })
-        .eq('id', lead.appointment_id);
-      if (error) throw error;
-    }
+    // Nada bloqueia: a dona arrasta para qualquer etapa (o sistema só avança sozinho).
 
     if (targetStage === 'closed_won') {
       let proposalId = lead.proposal_id;
@@ -513,7 +470,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         if (proposalId) patch.proposal_id = proposalId;
       }
       if (!proposalId) {
-        throw new Error('Vincule uma proposta antes de fechar o lead.');
+        throw new Error('Vincule uma proposta antes de fechar o contato.');
       }
       nextPatientId = await ensurePatientForLead(lead);
       patch.patient_id = nextPatientId;

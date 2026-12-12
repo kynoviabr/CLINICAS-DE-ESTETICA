@@ -362,7 +362,7 @@ export function PendingAmendmentCard({ amendment, contractId, patientId, contrac
       const { data: p } = await supabase.from('patients').select('full_name, phone').eq('id', patientId).maybeSingle();
       if (!p?.phone) throw new Error('O paciente não tem telefone cadastrado.');
       const url = await makeLink();
-      const msg = `Olá, ${p.full_name.split(' ')[0]}! Aqui é da ${clinicName || 'clínica'}. Conforme combinamos, preparamos ${amendment.kind === 'cancellation' ? 'o termo de cancelamento' : amendment.kind === 'items' ? 'a alteração nos tratamentos' : 'a alteração na forma de pagamento'} do seu contrato nº ${contractNumber}. Confira e aceite neste link seguro:\n\n${url}\n\nVai pedir seu nome completo e a data de nascimento para confirmar que é você.`;
+      const msg = `Olá, ${p.full_name.split(' ')[0]}! Aqui é da ${clinicName || 'clínica'}. Conforme combinamos, preparamos ${amendment.kind === 'cancellation' ? 'o termo de cancelamento' : amendment.kind === 'items' ? 'a alteração nos tratamentos' : 'a alteração na forma de pagamento'} do seu contrato nº ${contractNumber}. Confira e aceite neste link seguro:\n\n${url}\n\nPara sua segurança, vamos pedir para confirmar seu número de WhatsApp.`;
       const wa = whatsappLink(p.phone, msg);
       if (tab) tab.location.href = wa; else window.location.href = wa;
       toast({ title: 'WhatsApp aberto', description: 'Link do aceite pronto para enviar. Vale 15 dias.' });

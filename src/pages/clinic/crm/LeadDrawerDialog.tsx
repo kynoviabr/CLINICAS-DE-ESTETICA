@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { statusLabel } from '@/lib/ux/statusLabels';
 import { ptBR } from 'date-fns/locale';
 import { CalendarDays, FileText, MessageSquare, UserRound } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
@@ -91,7 +93,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                     onClick={() => openExistingProposal(latestLeadProposal.id)}
                     className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100"
                   >
-                    Proposta {latestLeadProposal.proposal_number} · {latestLeadProposal.status}
+                    Proposta {latestLeadProposal.proposal_number} · {statusLabel('proposal', latestLeadProposal.status).label}
                   </button>
                 )}
                 {latestLeadContract && (
@@ -100,7 +102,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                     onClick={() => openExistingContract(latestLeadContract.id)}
                     className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
                   >
-                    Contrato {latestLeadContract.contract_number} · {latestLeadContract.process_status}
+                    Contrato {latestLeadContract.contract_number} · {statusLabel('contract', latestLeadContract.process_status).label}
                   </button>
                 )}
               </div>
@@ -148,14 +150,9 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                       <CalendarDays className="w-4 h-4" />
                       Agendar avaliação
                     </BrandButton>
-                    {leadDrawer.kanban_stage === 'scheduled' && (
+                    {leadDrawer.kanban_stage !== 'closed_won' && (
                       <BrandButton size="sm" className="h-8 px-3 text-xs" onClick={() => openProposalFlow(leadDrawer)}>
                         Nova proposta
-                      </BrandButton>
-                    )}
-                    {leadDrawer.kanban_stage === 'proposal_sent' && (
-                      <BrandButton size="sm" variant="outline" className="h-8 px-3 text-xs" onClick={() => openProposalFlow(leadDrawer)}>
-                        Criar proposta
                       </BrandButton>
                     )}
                     {leadDrawer.patient_id && (
@@ -188,7 +185,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
               </div>
     
               <Tabs defaultValue="general">
-                <TabsList className="mb-3 w-full justify-start overflow-x-auto rounded-lg bg-slate-100/80 p-1">
+                <TabsList className="mb-3 w-full justify-start overflow-x-auto">
                   <TabsTrigger value="general">Dados Gerais</TabsTrigger>
                   <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
                   <TabsTrigger value="interactions">Interações</TabsTrigger>
@@ -339,7 +336,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                         Este lead ainda não foi convertido em paciente. Feche a venda para vincular propostas e contratos.
                       </div>
                     )}
-                    {leadDrawer.kanban_stage === 'proposal_sent' && (
+                    {!!leadDrawer.proposal_sent_at && leadDrawer.kanban_stage !== 'closed_won' && (
                       <div className="flex justify-end">
                         <BrandButton size="sm" onClick={() => openProposalFlow(leadDrawer)}>
                           Criar nova proposta
@@ -368,9 +365,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                               <p className="text-xs text-muted-foreground">{relativeDate(proposal.created_at)}</p>
                             </div>
                             <div className="text-right">
-                              <BrandBadge status={proposal.status === 'accepted' ? 'approved' : proposal.status === 'rejected' ? 'rejected' : proposal.status === 'draft' ? 'draft' : 'sent'}>
-                                {proposal.status}
-                              </BrandBadge>
+                              <StatusBadge domain="proposal" status={proposal.status} />
                               <p className="text-sm font-semibold text-foreground mt-1">R$ {Number(proposal.final_amount || 0).toFixed(0)}</p>
                             </div>
                           </div>
@@ -416,9 +411,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                           <p className="text-xs text-muted-foreground">{relativeDate(contract.created_at)}</p>
                         </div>
                         <div className="text-right">
-                          <BrandBadge status={contract.process_status === 'confirmed' ? 'approved' : contract.process_status === 'pending_confirmation' ? 'sent' : contract.process_status === 'overdue' ? 'rejected' : 'draft'}>
-                            {contract.process_status}
-                          </BrandBadge>
+                          <StatusBadge domain="contract" status={contract.process_status} />
                           {contract.proposal_id && (
                             <p className="mt-1 text-xs text-muted-foreground">Ligado a proposta</p>
                           )}
@@ -453,9 +446,7 @@ export function LeadDrawerDialog({ ctx }: { ctx: CrmPageController }) {
                             {format(new Date(appointment.scheduled_at || appointment.start_time), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                           </p>
                         </div>
-                        <BrandBadge status={appointment.status === 'completed' ? 'completed' : appointment.status === 'confirmed' ? 'confirmed' : appointment.status === 'cancelled' ? 'cancelled' : appointment.status === 'no_show' ? 'no_show' : 'scheduled'}>
-                          {appointment.status}
-                        </BrandBadge>
+                        <StatusBadge domain="appointment" status={appointment.status} />
                       </div>
                     ))}
                   </div>

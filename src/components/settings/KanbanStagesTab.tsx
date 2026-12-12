@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { CLOSED_STAGES, FINAL_COLUMN_KEY, effectiveHidden } from '@/lib/crm/boardColumns';
 import { upsertClinicSetting } from '@/lib/setup/clinicSetup';
 import { supabase } from '@/integrations/supabase/client';
+import { withSystemStages } from '@/lib/crm/model';
 import { useUserRole } from '@/hooks/useUserRole';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,12 +21,12 @@ type StageDefinition = {
 };
 
 const defaultStages: StageDefinition[] = [
-  { code: 'new_lead', label: 'Novo Lead', description: 'Entradas novas sem contato.', isSystem: true },
-  { code: 'contacted', label: 'Contato Iniciado', description: 'Primeiro contato em andamento.', isSystem: true },
-  { code: 'scheduled', label: 'Agendado', description: 'Avaliação marcada e acompanhada.', isSystem: true },
-  { code: 'proposal_sent', label: 'Proposta', description: 'Proposta criada ou em negociação.', isSystem: true },
-  { code: 'closed_won', label: 'Fechado', description: 'Venda convertida em paciente.', isSystem: true },
-  { code: 'closed_lost', label: 'Perdido', description: 'Lead encerrado com motivo.', isSystem: true },
+  { code: 'new_lead', label: 'Novo Contato', description: 'Primeira mensagem ou cadastro. Entra sozinho.', isSystem: true },
+  { code: 'contacted', label: 'Conversa Inicial', description: 'A pessoa respondeu. Entra sozinho.', isSystem: true },
+  { code: 'scheduling', label: 'Agendamento', description: 'Recebeu link de cadastro, horários ou pedido de sinal.', isSystem: true },
+  { code: 'scheduled', label: 'Agendado', description: 'Avaliação ou atendimento marcado. Selos: compareceu, proposta.', isSystem: true },
+  { code: 'closed_won', label: 'Contrato Fechado', description: 'Contrato assinado ou proposta aceita.', isSystem: true },
+  { code: 'closed_lost', label: 'Perdido', description: 'Encerrado com motivo. Volta se a pessoa escrever.', isSystem: true },
 ];
 
 function slugifyStageCode(value: string) {
@@ -39,7 +40,7 @@ function slugifyStageCode(value: string) {
 
 function normalizeStageCode(code?: string | null) {
   if (!code) return 'new_lead';
-  if (code === 'attended' || code === 'negotiating') return 'proposal_sent';
+  if (code === 'attended' || code === 'negotiating' || code === 'proposal_sent') return 'scheduled';
   return code;
 }
 
@@ -64,13 +65,14 @@ export default function KanbanStagesTab() {
       try {
         const parsed = JSON.parse(data.value);
         if (!Array.isArray(parsed) || parsed.length === 0) return defaultStages;
-        return parsed.map((stage: { code?: string; label?: string; description?: string; hidden?: boolean }) => ({
+        const list: StageDefinition[] = parsed.map((stage: { code?: string; label?: string; description?: string; hidden?: boolean }) => ({
           code: normalizeStageCode(stage.code),
           label: stage.label || stage.code || 'Etapa',
           description: stage.description || '',
           isSystem: !!defaultStages.find((item) => item.code === normalizeStageCode(stage.code)),
           hidden: !!stage.hidden,
         }));
+        return withSystemStages(list, (code) => defaultStages.find((d) => d.code === code)!);
       } catch {
         return defaultStages;
       }
@@ -236,7 +238,7 @@ export default function KanbanStagesTab() {
     if ((usageMap[stageCode] || 0) > 0) {
       toast({
         title: 'Etapa em uso',
-        description: 'Mova os leads dessa etapa antes de removê-la.',
+        description: 'Mova os contatos dessa etapa antes de removê-la.',
         variant: 'destructive',
       });
       return;
@@ -258,10 +260,10 @@ export default function KanbanStagesTab() {
         <div className="rounded-xl border bg-slate-50/70 p-4">
           <p className="text-sm font-medium text-slate-900">Padrão recomendado</p>
           <p className="mt-1 text-xs text-slate-500">
-            Novo Lead · Contato Iniciado · Agendado · Proposta · Fechado · Perdido
+            Novo Contato · Conversa Inicial · Agendamento · Agendado · Contrato Fechado · Perdido
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Quer algo mais simples? Desligue as etapas que não usa, renomeie (ex.: Proposta → Em negociação) e junte Fechado e Perdido em "Finalizado".
+            Quer algo mais simples? Desligue as etapas que não usa, renomeie (ex.: Agendado → Avaliação marcada) e junte Fechado e Perdido em "Finalizado".
           </p>
           <p className="mt-2 text-xs text-slate-500">
             Leads atualmente distribuídos nas etapas: <span className="font-semibold text-slate-700">{totalLeadsInPipeline}</span>
@@ -326,7 +328,7 @@ export default function KanbanStagesTab() {
 
         <p className="text-xs text-slate-500">
           Etapa oculta não aparece no quadro: os leads dela ficam na próxima etapa em uso. As automações continuam iguais
-          (ex.: lead novo entra em "Novo Lead"; se ela estiver oculta, aparece na etapa seguinte).
+          (ex.: contato novo entra em "Novo Contato"; se ela estiver oculta, aparece na etapa seguinte).
         </p>
 
         <div className="rounded-xl border p-4 space-y-3">
@@ -338,7 +340,7 @@ export default function KanbanStagesTab() {
             />
             Juntar Fechado e Perdido numa coluna só
           </label>
-          <p className="text-xs text-slate-500">Cada card mostra a etiqueta Fechado ou Perdido. Ao soltar um lead nessa coluna, o sistema pergunta qual dos dois.</p>
+          <p className="text-xs text-slate-500">Cada card mostra a etiqueta Fechado ou Perdido. Ao soltar um contato nessa coluna, o sistema pergunta qual dos dois.</p>
           {finalColumn && (
             <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (finalDraft?.trim()) saveFinalColumn.mutate(finalDraft.trim()); }}>
               <Input className="max-w-xs" value={finalDraft ?? finalColumn} onChange={(event) => setFinalDraft(event.target.value)} placeholder="Finalizado" disabled={!canEdit} />

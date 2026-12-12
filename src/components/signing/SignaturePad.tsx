@@ -1,3 +1,4 @@
+import { SIGNATURE_INK, SIGNATURE_PAPER } from '@/lib/brand/colors';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Eraser } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
@@ -28,7 +29,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (hasInk:
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111827';
+    ctx.strokeStyle = SIGNATURE_INK;
   }, []);
 
   // Dentro de janelas que abrem com animação o tamanho só existe depois; refaz quando muda (e limpa).
@@ -58,7 +59,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (hasInk:
     if (ctx && last.current) {
       ctx.beginPath();
       ctx.arc(last.current.x, last.current.y, 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#111827';
+      ctx.fillStyle = SIGNATURE_INK;
       ctx.fill();
     }
   };
@@ -106,7 +107,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (hasInk:
       out.width = Math.max(1, Math.round(w * scale));
       out.height = Math.max(1, Math.round(h * scale));
       const o = out.getContext('2d')!;
-      o.fillStyle = '#fff';
+      o.fillStyle = SIGNATURE_PAPER;
       o.fillRect(0, 0, out.width, out.height);
       o.drawImage(c, Math.max(0, minX - pad), Math.max(0, minY - pad), w, h, 0, 0, out.width, out.height);
       return out.toDataURL('image/png');

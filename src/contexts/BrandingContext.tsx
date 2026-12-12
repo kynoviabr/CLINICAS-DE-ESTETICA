@@ -1,3 +1,4 @@
+import { CONTRAST_DARK, CONTRAST_LIGHT, DEFAULT_BRAND } from '@/lib/brand/colors';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
@@ -19,10 +20,10 @@ const defaultBranding: BrandingData = {
   clinicId: null,
   clinicName: 'Kynovia Estética',
   logoUrl: null,
-  primaryColor: '#1a7a6d',
-  secondaryColor: '#f5f0e8',
-  accentColor: '#c8912e',
-  primaryContrast: '#ffffff',
+  primaryColor: DEFAULT_BRAND.primary,
+  secondaryColor: DEFAULT_BRAND.secondary,
+  accentColor: DEFAULT_BRAND.accent,
+  primaryContrast: CONTRAST_LIGHT,
   loading: true,
 };
 
@@ -39,7 +40,7 @@ function applyBrandingCss(primary: string, secondary: string, accent: string) {
   root.style.setProperty('--brand-primary', `${p.h} ${p.s}% ${p.l}%`);
   root.style.setProperty('--brand-secondary', `${s.h} ${s.s}% ${s.l}%`);
   root.style.setProperty('--brand-accent', `${a.h} ${a.s}% ${a.l}%`);
-  root.style.setProperty('--brand-primary-contrast', getLuminance(primary) > 0.5 ? '#000000' : '#ffffff');
+  root.style.setProperty('--brand-primary-contrast', getLuminance(primary) > 0.5 ? CONTRAST_DARK : CONTRAST_LIGHT);
 
   // Override design system tokens with brand colors
   root.style.setProperty('--primary', `${p.h} ${p.s}% ${p.l}%`);
@@ -124,9 +125,9 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (clinic) {
-        const primary = clinic.primary_color || '#1a7a6d';
-        const secondary = clinic.secondary_color || '#f5f0e8';
-        const accentColor = clinic.accent_color || '#c8912e';
+        const primary = clinic.primary_color || DEFAULT_BRAND.primary;
+        const secondary = clinic.secondary_color || DEFAULT_BRAND.secondary;
+        const accentColor = clinic.accent_color || DEFAULT_BRAND.accent;
 
         applyBrandingCss(primary, secondary, accentColor);
 
@@ -137,7 +138,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
           primaryColor: primary,
           secondaryColor: secondary,
           accentColor: accentColor,
-          primaryContrast: getLuminance(primary) > 0.5 ? '#000000' : '#ffffff',
+          primaryContrast: getLuminance(primary) > 0.5 ? CONTRAST_DARK : CONTRAST_LIGHT,
           loading: false,
         });
       } else {

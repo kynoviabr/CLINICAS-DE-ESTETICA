@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
+import { PageState } from '@/components/ui/page-state';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { addDays, endOfMonth, endOfWeek, endOfYear, format, startOfMonth, startOfWeek, startOfYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -519,7 +520,7 @@ export default function FinanceContractsPage() {
           </div>
 
           {matrixQuery.isLoading ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">Carregando previsão contratual...</div>
+            <PageState kind="loading" />
           ) : matrixQuery.isError ? (
             <div className="py-12 text-center text-sm text-destructive">Erro ao carregar dados financeiros previstos.</div>
           ) : visibleRows.length === 0 ? (
@@ -601,7 +602,7 @@ export default function FinanceContractsPage() {
             <DialogTitle>Detalhe financeiro previsto do contrato</DialogTitle>
           </DialogHeader>
           {!detailQuery.data || detailQuery.isLoading ? (
-            <div className="py-8 text-sm text-muted-foreground">Carregando detalhe...</div>
+            <PageState kind="loading" />
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">

@@ -1,3 +1,5 @@
+import { HomeAlerts } from '@/components/HomeAlerts';
+import { CHART_EXTRA_COLORS } from '@/lib/brand/colors';
 import { BrandStat } from '@/components/ui/brand-stat';
 import { BrandBadge, type BadgeStatus } from '@/components/ui/brand-badge';
 import { RoleBadge } from '@/components/RoleBadge';
@@ -27,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { useDashboardData } from './dashboard/useDashboardData';
 
 
-const CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', '#34d399', '#f59e0b', '#8b5cf6', '#ec4899'];
+const CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', ...CHART_EXTRA_COLORS.slice(0, 4)];
 type SalesProposalRow = Pick<Database['public']['Tables']['proposals']['Row'], 'id' | 'final_amount' | 'created_by' | 'created_at'>;
 type TodaySessionRow = Pick<Database['public']['Tables']['appointments']['Row'], 'id' | 'start_time' | 'status'> & {
   patients?: { full_name?: string | null } | null;
@@ -101,6 +103,7 @@ export default function ClinicDashboard() {
   return (
     <div className="space-y-4">
       <PageHeader title="Dashboard" description="Visão geral da sua clínica" />
+      <div className="mb-4"><HomeAlerts /></div>
 
       {isAdmin && setupDone === false && (
         <Card className="shadow-card border-primary/30 bg-primary/5 animate-fade-in">

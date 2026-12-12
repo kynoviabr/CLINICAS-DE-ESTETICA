@@ -26,7 +26,7 @@ RESET ROLE;
 SET LOCAL ROLE anon;
 SELECT pg_temp.assert_true((SELECT (public.get_public_contract_copy(token) ->> 'ok')::boolean AND (public.get_public_contract_copy(token) ->> 'can_sign')::boolean = false FROM t), 'copy opens read-only for active contract');
 DO $$ DECLARE r jsonb; BEGIN
-  SELECT public.sign_public_contract(token, 'Carla Dias', '1990-01-01') INTO r FROM t;
+  SELECT public.sign_public_contract(token, 'Carla Dias', '1990-01-01', '529.982.247-25') INTO r FROM t;
   IF r ->> 'ok' = 'true' THEN RAISE EXCEPTION 'ASSERT: copy link signed'; END IF;
   RAISE NOTICE 'PASS: copy link cannot sign';
 EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS: copy link cannot sign';

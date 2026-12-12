@@ -95,7 +95,7 @@ export function CreateAppointmentDialog({ ctx }: { ctx: AgendaPageController }) 
     });
   };
   const isPatientAppointment = appointmentType !== 'evaluation' || Boolean(selectedPatient);
-  const evaluationLabel = selectedPatient ? 'Avaliação do paciente' : 'Avaliação de lead';
+  const evaluationLabel = selectedPatient ? 'Avaliação do paciente' : 'Avaliação de contato';
   return (
     <>
     <WhatsAppSendDialog send={depositSend} onClose={() => setDepositSend(null)} />
@@ -142,9 +142,9 @@ export function CreateAppointmentDialog({ ctx }: { ctx: AgendaPageController }) 
             </>
           ) : (
             <div className="space-y-2">
-              <Label>Lead *</Label>
+              <Label>Contato *</Label>
               <Select value={selectedLead} onValueChange={setSelectedLead}>
-                <SelectTrigger><SelectValue placeholder="Selecionar lead para avaliação" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Selecionar contato para avaliação" /></SelectTrigger>
                 <SelectContent>
                   {leads.map((lead) => (
                     <SelectItem key={lead.id} value={lead.id}>

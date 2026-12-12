@@ -4,9 +4,13 @@ import { ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { statusConfig } from '@/lib/agenda/model';
+import { useAccessControl } from '@/hooks/useAccessControl';
 import type { AgendaPageController } from './useAgendaPage';
 
 export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
+  // Sem o módulo de Sessões no plano (ou sem permissão), o botão não aparece.
+  const { has } = useAccessControl();
+  const canSessions = has('sessions.view');
   const {
     navigate,
     setViewAppt,
@@ -117,7 +121,7 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
                       Proposta
                     </BrandButton>
                   )}
-                  {(appointment.status === 'confirmed' || appointment.status === 'in_progress' || appointment.status === 'scheduled') && (
+                  {canSessions && (appointment.status === 'confirmed' || appointment.status === 'in_progress' || appointment.status === 'scheduled') && (
                     <BrandButton size="sm" onClick={() => navigate(`/clinic/sessions?appointmentId=${appointment.id}`)}>
                       <ClipboardList className="w-4 h-4" />
                       Sessão

@@ -21,6 +21,7 @@ const PublicLeadSignupPage = lazy(() => import("./pages/PublicLeadSignupPage"));
 const PublicDepositPage = lazy(() => import("./pages/PublicDepositPage"));
 const PublicVerifyPage = lazy(() => import("./pages/PublicVerifyPage"));
 const PublicAppointmentPage = lazy(() => import("./pages/PublicAppointmentPage"));
+const PublicSurveyPage = lazy(() => import("./pages/PublicSurveyPage"));
 const PublicContractPage = lazy(() => import("./pages/PublicContractPage"));
 const PublicAmendmentPage = lazy(() => import("./pages/PublicAmendmentPage"));
 const PortalEntryPage = lazy(() => import("./pages/PortalEntryPage"));
@@ -41,13 +42,10 @@ const PatientDetailPage = lazy(() => import("./pages/clinic/PatientDetailPage"))
 const TreatmentsPage = lazy(() => import("./pages/clinic/TreatmentsPage"));
 const SetupPage = lazy(() => import("./pages/clinic/SetupPage"));
 const NewSalePage = lazy(() => import("./pages/clinic/NewSalePage"));
-const SimpleFinancePage = lazy(() => import("./pages/clinic/SimpleFinancePage"));
+const FinancePage = lazy(() => import("./pages/clinic/FinancePage"));
+const FinanceTabRedirect = lazy(() => import("./pages/clinic/FinancePage").then((m) => ({ default: m.FinanceTabRedirect })));
 const StockPage = lazy(() => import("./pages/clinic/StockPage"));
-const ExpensesPage = lazy(() => import("./pages/clinic/ExpensesPage"));
 const AutomationsPage = lazy(() => import("./pages/clinic/AutomationsPage"));
-const CashFlowPage = lazy(() => import("./pages/clinic/CashFlowPage"));
-const DrePage = lazy(() => import("./pages/clinic/DrePage"));
-const ReceiptsByMethodPage = lazy(() => import("./pages/clinic/ReceiptsByMethodPage"));
 const ProposalsPage = lazy(() => import("./pages/clinic/ProposalsPage"));
 const ContractsPage = lazy(() => import("./pages/clinic/ContractsPage"));
 const FinanceContractsPage = lazy(() => import("./pages/clinic/FinanceContractsPage"));
@@ -90,6 +88,7 @@ const App = () => (
               <Route path="/verificar" element={<PublicVerifyPage />} />
               <Route path="/verificar/:code" element={<PublicVerifyPage />} />
               <Route path="/agendamento/:token" element={<PublicAppointmentPage />} />
+              <Route path="/pesquisa/:token" element={<PublicSurveyPage />} />
               <Route path="/contrato/:token" element={<PublicContractPage />} />
               <Route path="/contrato-copia/:token" element={<PublicContractPage copy />} />
               <Route path="/aditivo/:token" element={<PublicAmendmentPage />} />
@@ -130,12 +129,12 @@ const App = () => (
                 <Route path="proposals" element={<ProposalsPage />} />
                 <Route path="contracts" element={<ContractsPage />} />
                 <Route path="payments" element={<Navigate to="/clinic/finance/contracts" replace />} />
-                <Route path="financeiro" element={<SimpleFinancePage />} />
+                <Route path="financeiro" element={<FinancePage />} />
                 <Route path="estoque" element={<StockPage />} />
-                <Route path="despesas" element={<ExpensesPage />} />
-                <Route path="financeiro/dre" element={<DrePage />} />
-                <Route path="financeiro/caixa" element={<CashFlowPage />} />
-                <Route path="financeiro/recebimentos" element={<ReceiptsByMethodPage />} />
+                <Route path="despesas" element={<FinanceTabRedirect tab="a-pagar" />} />
+                <Route path="financeiro/dre" element={<FinanceTabRedirect tab="dre" />} />
+                <Route path="financeiro/caixa" element={<FinanceTabRedirect tab="caixa" />} />
+                <Route path="financeiro/recebimentos" element={<FinanceTabRedirect tab="formas" />} />
                 <Route path="finance/contracts" element={<FinanceContractsPage />} />
                 <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="sessions" element={<SessionsPage />} />

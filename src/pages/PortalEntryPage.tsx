@@ -1,14 +1,14 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { identityLabel, identityReady, signingError, type IdentityCheck } from '@/lib/signing/acceptance';
+import { WhatsappConfirmField } from '@/components/public/IdentityFields';
+import { signingError, whatsappReady, type IdentityCheck } from '@/lib/signing/acceptance';
 
 type Status = { ok: true; clinic: { name: string; logo_url: string | null; primary_color: string | null }; first_name: string; identity_check: IdentityCheck };
 
-/** Entrada no portal pelo link do WhatsApp: confirma um dado e entra, sem senha. */
+/** Entrada no portal pelo link do WhatsApp: confirma o número e entra, sem senha. */
 export default function PortalEntryPage() {
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -42,8 +42,8 @@ export default function PortalEntryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  const color = status?.clinic.primary_color || '#059669';
-  const label = status ? identityLabel(status.identity_check) : null;
+  const color = status?.clinic.primary_color || PUBLIC_FALLBACK_COLOR;
+  const asksWhatsapp = status?.identity_check === 'whatsapp';
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
       <div className="w-full max-w-sm space-y-5 rounded-2xl border bg-card p-6 shadow-sm">
@@ -56,16 +56,9 @@ export default function PortalEntryPage() {
               <p className="text-lg font-semibold">Olá, {status.first_name}!</p>
               <p className="text-sm text-muted-foreground">Seu espaço na {status.clinic.name}: sessões, contrato, pagamentos e fotos.</p>
             </div>
-            {label && (
-              <div className="space-y-1.5">
-                <Label htmlFor="pid">{label}</Label>
-                {status.identity_check === 'birth_date'
-                  ? <Input id="pid" type="date" value={identity} onChange={(e) => setIdentity(e.target.value)} className="h-12 text-base" />
-                  : <Input id="pid" inputMode="numeric" maxLength={3} value={identity} onChange={(e) => setIdentity(e.target.value.replace(/\D/g, ''))} className="h-12 text-base" placeholder="000" />}
-              </div>
-            )}
+            {asksWhatsapp && <WhatsappConfirmField id="pid" value={identity} onChange={setIdentity} />}
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            <button type="submit" disabled={busy || !identityReady(status.identity_check, identity)}
+            <button type="submit" disabled={busy || (asksWhatsapp && !whatsappReady(identity))}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-white disabled:opacity-50" style={{ backgroundColor: color }}>
               {busy && <Loader2 className="h-5 w-5 animate-spin" />} Entrar
             </button>

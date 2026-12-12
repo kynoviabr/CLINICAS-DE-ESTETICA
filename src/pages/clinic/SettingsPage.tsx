@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND } from '@/lib/brand/colors';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,9 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SettingsNav from '@/components/settings/SettingsNav';
 import WhatsappConnectCard from '@/components/whatsapp/WhatsappConnectCard';
 import AuraInfoCard from '@/components/whatsapp/AuraInfoCard';
 import ServiceSettingsTab from '@/components/settings/ServiceSettingsTab';
+import AftercareFollowupCard from '@/components/settings/AftercareFollowupCard';
+import SurveySettingsCard from '@/components/settings/SurveySettingsCard';
 import { DepositSettingsTab } from '@/components/settings/DepositSettingsTab';
 import { Switch } from '@/components/ui/switch';
 import { FeaturesCard } from '@/components/settings/FeaturesCard';
@@ -34,6 +38,7 @@ import RolesTab from '@/components/settings/RolesTab';
 import ClassEntitiesTab from '@/components/settings/ClassEntitiesTab';
 import DashboardAlertsTab from '@/components/settings/DashboardAlertsTab';
 import KanbanStagesTab from '@/components/settings/KanbanStagesTab';
+import CrmRulesCard from '@/components/settings/CrmRulesCard';
 import PatientAppAccessTab from '@/components/settings/PatientAppAccessTab';
 import AccessGroupsTab from '@/components/settings/AccessGroupsTab';
 import AnamneseTemplatesTab from '@/components/settings/AnamneseTemplatesTab';
@@ -74,9 +79,9 @@ export default function SettingsPage() {
   const [whatsapp, setWhatsapp] = useState('');
 
   // Colors
-  const [primaryColor, setPrimaryColor] = useState('#1a7a6d');
-  const [secondaryColor, setSecondaryColor] = useState('#f5f0e8');
-  const [accentColor, setAccentColor] = useState('#c8912e');
+  const [primaryColor, setPrimaryColor] = useState(DEFAULT_BRAND.primary);
+  const [secondaryColor, setSecondaryColor] = useState(DEFAULT_BRAND.secondary);
+  const [accentColor, setAccentColor] = useState(DEFAULT_BRAND.accent);
 
   // Logo
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -140,9 +145,9 @@ export default function SettingsPage() {
         if (data) {
           setName(data.name); setPhone(data.phone || ''); setEmail(data.email || '');
           setAddress(data.address || ''); setWhatsapp(data.support_whatsapp || '');
-          setPrimaryColor(data.primary_color || '#1a7a6d');
-          setSecondaryColor(data.secondary_color || '#f5f0e8');
-          setAccentColor(data.accent_color || '#c8912e');
+          setPrimaryColor(data.primary_color || DEFAULT_BRAND.primary);
+          setSecondaryColor(data.secondary_color || DEFAULT_BRAND.secondary);
+          setAccentColor(data.accent_color || DEFAULT_BRAND.accent);
           setLogoUrl(data.logo_url);
         }
       });
@@ -258,26 +263,12 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Configurações" description="Gerencie sua clínica" />
 
-      <Tabs value={activeSettingsTab} onValueChange={setSettingsTab} className="space-y-4">
-        <TabsList className="!h-auto min-h-10 w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="general"><Settings className="w-4 h-4 mr-1" />Geral</TabsTrigger>
-          <TabsTrigger value="branding"><Palette className="w-4 h-4 mr-1" />Branding</TabsTrigger>
-          {show('roles') && <TabsTrigger value="roles"><Briefcase className="w-4 h-4 mr-1" />Cargos</TabsTrigger>}
-          {show('entities') && <TabsTrigger value="entities"><Building2 className="w-4 h-4 mr-1" />Conselhos</TabsTrigger>}
-          <TabsTrigger value="categories"><Tags className="w-4 h-4 mr-1" />Categorias</TabsTrigger>
-          {show('costs') && <TabsTrigger value="costs"><DollarSign className="w-4 h-4 mr-1" />Insumos e produtos</TabsTrigger>}
-          <TabsTrigger value="team"><Lock className="w-4 h-4 mr-1" />Segurança e Acesso</TabsTrigger>
-          <TabsTrigger value="professionals"><UserCog className="w-4 h-4 mr-1" />Profissionais</TabsTrigger>
-          <TabsTrigger value="treatments"><Stethoscope className="w-4 h-4 mr-1" />Tratamentos</TabsTrigger>
-          <TabsTrigger value="atendimento"><Clock className="w-4 h-4 mr-1" />Atendimento</TabsTrigger>
-          <TabsTrigger value="pagamentos"><QrCode className="w-4 h-4 mr-1" />Pagamentos</TabsTrigger>
-          {role === 'admin' && <TabsTrigger value="contract-template"><FileText className="w-4 h-4 mr-1" />Contrato Padrão</TabsTrigger>}
-          <TabsTrigger value="anamnese"><ClipboardList className="w-4 h-4 mr-1" />Anamnese</TabsTrigger>
-          {show('crm-kanban') && <TabsTrigger value="crm-kanban"><Settings className="w-4 h-4 mr-1" />CRM Kanban</TabsTrigger>}
-          {show('goals') && <TabsTrigger value="goals"><Target className="w-4 h-4 mr-1" />Metas</TabsTrigger>}
-          <TabsTrigger value="parameters"><SlidersHorizontal className="w-4 h-4 mr-1" />Parâmetros</TabsTrigger>
-          {role === 'admin' && <TabsTrigger value="whatsapp"><MessageCircle className="w-4 h-4 mr-1" />WhatsApp</TabsTrigger>}
-        </TabsList>
+      <Tabs value={activeSettingsTab} onValueChange={setSettingsTab} className="space-y-4 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <SettingsNav
+          value={activeSettingsTab}
+          onChange={setSettingsTab}
+          isVisible={(t) => (t === 'contract-template' || t === 'whatsapp' ? role === 'admin' : show(t))}
+        />
 
         {role === 'admin' && (
           <TabsContent value="whatsapp">
@@ -288,6 +279,8 @@ export default function SettingsPage() {
 
         <TabsContent value="atendimento">
           <ServiceSettingsTab />
+          <AftercareFollowupCard clinicId={clinicId} canEdit={role === 'admin'} />
+          <SurveySettingsCard clinicId={clinicId} canEdit={role === 'admin'} />
         </TabsContent>
 
         <TabsContent value="pagamentos">
@@ -656,6 +649,7 @@ export default function SettingsPage() {
 
         <TabsContent value="crm-kanban">
           <KanbanStagesTab />
+          <CrmRulesCard clinicId={clinicId} canEdit={role === 'admin'} />
         </TabsContent>
 
         <TabsContent value="professionals">

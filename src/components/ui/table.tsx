@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Stripe-inspired table.
  * - th: bg subtle, 11px uppercase muted, padding 10/16
  * - td: 14px, padding 14/16, soft border
- * - row hover: bg #fafbff (purple-tinted page)
+ * - row hover: bg suave da página
  */
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (

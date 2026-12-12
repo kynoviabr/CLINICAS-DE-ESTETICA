@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { ArrowLeft, ExternalLink, MessageCircle, Search } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -21,7 +22,7 @@ function when(iso: string | null) {
 
 function ContactTag({ c }: { c: WaConversation }) {
   if (c.patient_id) return <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">Paciente</span>;
-  if (c.lead_id) return <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">Lead</span>;
+  if (c.lead_id) return <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">Contato</span>;
   return null;
 }
 
@@ -88,9 +89,11 @@ export default function ConversationsPage() {
             </div>
           </div>
           {isLoading ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p>
+            <PageState kind="loading" />
           ) : filtered.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">{conversations?.length ? 'Nada encontrado.' : 'Nenhuma conversa ainda. Quando alguém mandar mensagem, aparece aqui.'}</p>
+            conversations?.length
+              ? <PageState kind="empty" title="Nada encontrado" description="Tente outro nome ou telefone." />
+              : <PageState kind="empty" title="Nenhuma conversa ainda" description="Quando alguém mandar mensagem no WhatsApp da clínica, a conversa aparece aqui." />
           ) : (
             <ul className="max-h-[70vh] divide-y overflow-y-auto">
               {filtered.map((c) => (
@@ -129,7 +132,7 @@ export default function ConversationsPage() {
               {selected.patient_id ? (
                 <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/patients/${selected.patient_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Ficha</BrandButton>
               ) : selected.lead_id ? (
-                <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/crm?leadId=${selected.lead_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Lead</BrandButton>
+                <BrandButton variant="outline" size="sm" onClick={() => navigate(`/clinic/crm?leadId=${selected.lead_id}`)}><ExternalLink className="h-3.5 w-3.5" /> Contato</BrandButton>
               ) : null}
             </div>
             <ConversationThread key={selected.id} conversation={selected} className="h-[calc(100vh-260px)] min-h-[420px]" />

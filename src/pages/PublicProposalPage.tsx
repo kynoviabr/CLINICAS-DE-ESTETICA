@@ -1,3 +1,4 @@
+import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useState } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useParams } from 'react-router-dom';
@@ -406,6 +407,8 @@ export default function PublicProposalPage() {
               {showAccept ? (
                 <AcceptForm
                   identityCheck={proposal.identity_check}
+                  signerName={patient?.full_name || ''}
+                  clinicPhone={clinic.phone}
                   agreeText={`Li e aceito a proposta nº ${proposal.proposal_number}, no valor de ${formatBRL(finalTotal)}, com os tratamentos e condições acima.`}
                   buttonLabel="Aceitar proposta"
                   busy={accepting}
@@ -449,7 +452,7 @@ export default function PublicProposalPage() {
               type="button"
               onClick={() => { setShowAccept(true); setTimeout(() => document.getElementById('aceite')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
               className="flex-1 h-11 px-4 rounded-xl text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
-              style={{ backgroundColor: clinic.primary_color || '#059669' }}
+              style={{ backgroundColor: clinic.primary_color || PUBLIC_FALLBACK_COLOR }}
             >
               <CheckCircle2 className="w-4 h-4" /> Aceitar proposta
             </button>

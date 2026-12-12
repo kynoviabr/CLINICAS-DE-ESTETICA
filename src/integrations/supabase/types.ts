@@ -596,6 +596,7 @@ export type Database = {
           contract_item_id: string | null
           created_at: string
           created_by: string | null
+          created_via: string | null
           credit_check_required: boolean
           credit_check_status: string
           credit_decision_id: string | null
@@ -629,6 +630,7 @@ export type Database = {
           contract_item_id?: string | null
           created_at?: string
           created_by?: string | null
+          created_via?: string | null
           credit_check_required?: boolean
           credit_check_status?: string
           credit_decision_id?: string | null
@@ -662,6 +664,7 @@ export type Database = {
           contract_item_id?: string | null
           created_at?: string
           created_by?: string | null
+          created_via?: string | null
           credit_check_required?: boolean
           credit_check_status?: string
           credit_decision_id?: string | null
@@ -1061,8 +1064,141 @@ export type Database = {
         }
         Relationships: []
       }
+      user_seen: {
+        Row: { user_id: string; clinic_id: string; area: string; seen_at: string }
+        Insert: { user_id: string; clinic_id: string; area: string; seen_at?: string }
+        Update: { user_id?: string; clinic_id?: string; area?: string; seen_at?: string }
+        Relationships: []
+      }
+      day_task_done: {
+        Row: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at: string }
+        Insert: { user_id: string; clinic_id: string; task_key: string; done_on: string; created_at?: string }
+        Update: { user_id?: string; clinic_id?: string; task_key?: string; done_on?: string; created_at?: string }
+        Relationships: []
+      }
+      satisfaction_surveys: {
+        Row: {
+          id: string
+          clinic_id: string
+          patient_id: string
+          appointment_id: string
+          treatment_id: string | null
+          professional_id: string | null
+          token_hash: string | null
+          created_at: string
+          due_at: string
+          sent_at: string | null
+          sent_by: string | null
+          sent_via: string | null
+          skipped_at: string | null
+          cancelled_at: string | null
+          answered_at: string | null
+          q_feeling: number | null
+          q_result: number | null
+          q_service: number | null
+          q_nps: number | null
+          comment: string | null
+          had_reaction: boolean
+          reaction_text: string | null
+          is_low: boolean
+          handled_at: string | null
+          handled_by: string | null
+          handled_by_name: string | null
+          handled_note: string | null
+        }
+        Insert: {
+          id?: string
+          clinic_id?: string
+          patient_id?: string
+          appointment_id?: string
+          treatment_id?: string | null
+          professional_id?: string | null
+          token_hash?: string | null
+          created_at?: string
+          due_at?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_via?: string | null
+          skipped_at?: string | null
+          cancelled_at?: string | null
+          answered_at?: string | null
+          q_feeling?: number | null
+          q_result?: number | null
+          q_service?: number | null
+          q_nps?: number | null
+          comment?: string | null
+          had_reaction?: boolean
+          reaction_text?: string | null
+          is_low?: boolean
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_by_name?: string | null
+          handled_note?: string | null
+        }
+        Update: {
+          id?: string
+          clinic_id?: string
+          patient_id?: string
+          appointment_id?: string
+          treatment_id?: string | null
+          professional_id?: string | null
+          token_hash?: string | null
+          created_at?: string
+          due_at?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_via?: string | null
+          skipped_at?: string | null
+          cancelled_at?: string | null
+          answered_at?: string | null
+          q_feeling?: number | null
+          q_result?: number | null
+          q_service?: number | null
+          q_nps?: number | null
+          comment?: string | null
+          had_reaction?: boolean
+          reaction_text?: string | null
+          is_low?: boolean
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_by_name?: string | null
+          handled_note?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "satisfaction_surveys_patient_id_fkey"; columns: ["patient_id"]; isOneToOne: false; referencedRelation: "patients"; referencedColumns: ["id"] },
+          { foreignKeyName: "satisfaction_surveys_treatment_id_fkey"; columns: ["treatment_id"]; isOneToOne: false; referencedRelation: "treatments"; referencedColumns: ["id"] },
+          { foreignKeyName: "satisfaction_surveys_professional_id_fkey"; columns: ["professional_id"]; isOneToOne: false; referencedRelation: "professionals"; referencedColumns: ["id"] },
+        ]
+      }
+      aftercare_sends: {
+        Row: { id: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id: string | null; sent_by: string | null; sent_by_name: string | null; sent_at: string; channel: string; body: string; followup_at: string | null; followup_sent_at: string | null; followup_cancelled_at: string | null }
+        Insert: { id?: string; clinic_id: string; patient_id: string; appointment_id: string; treatment_id?: string | null; sent_by?: string | null; sent_by_name?: string | null; sent_at?: string; channel: string; body: string; followup_at?: string | null; followup_sent_at?: string | null; followup_cancelled_at?: string | null }
+        Update: { id?: string; clinic_id?: string; patient_id?: string; appointment_id?: string; treatment_id?: string | null; sent_by?: string | null; sent_by_name?: string | null; sent_at?: string; channel?: string; body?: string; followup_at?: string | null; followup_sent_at?: string | null; followup_cancelled_at?: string | null }
+        Relationships: [
+          { foreignKeyName: "aftercare_sends_patient_id_fkey"; columns: ["patient_id"]; isOneToOne: false; referencedRelation: "patients"; referencedColumns: ["id"] },
+          { foreignKeyName: "aftercare_sends_treatment_id_fkey"; columns: ["treatment_id"]; isOneToOne: false; referencedRelation: "treatments"; referencedColumns: ["id"] },
+        ]
+      }
+      product_lots: {
+        Row: { id: string; clinic_id: string; cost_item_id: string | null; product: string; product_key: string; brand: string | null; lot: string; expiry: string | null; last_used_at: string }
+        Insert: { id?: string; clinic_id: string; cost_item_id?: string | null; product: string; product_key: string; brand?: string | null; lot: string; expiry?: string | null; last_used_at?: string }
+        Update: { id?: string; clinic_id?: string; cost_item_id?: string | null; product?: string; product_key?: string; brand?: string | null; lot?: string; expiry?: string | null; last_used_at?: string }
+        Relationships: []
+      }
+      clinic_crm_settings: {
+        Row: { clinic_id: string; lost_no_reply_enabled: boolean; lost_no_reply_days: number; lost_proposal_enabled: boolean; lost_proposal_days: number; lost_no_show_enabled: boolean; lost_no_show_days: number; followup_no_reply_enabled: boolean; followup_proposal_enabled: boolean; followup_no_show_enabled: boolean; followup_lost_enabled: boolean; updated_at: string; updated_by: string | null }
+        Insert: { clinic_id: string; lost_no_reply_enabled?: boolean; lost_no_reply_days?: number; lost_proposal_enabled?: boolean; lost_proposal_days?: number; lost_no_show_enabled?: boolean; lost_no_show_days?: number; followup_no_reply_enabled?: boolean; followup_proposal_enabled?: boolean; followup_no_show_enabled?: boolean; followup_lost_enabled?: boolean; updated_at?: string; updated_by?: string | null }
+        Update: { clinic_id?: string; lost_no_reply_enabled?: boolean; lost_no_reply_days?: number; lost_proposal_enabled?: boolean; lost_proposal_days?: number; lost_no_show_enabled?: boolean; lost_no_show_days?: number; followup_no_reply_enabled?: boolean; followup_proposal_enabled?: boolean; followup_no_show_enabled?: boolean; followup_lost_enabled?: boolean; updated_at?: string; updated_by?: string | null }
+        Relationships: []
+      }
       clinics: {
         Row: {
+          aftercare_followup_enabled: boolean
+          aftercare_followup_text: string | null
+          survey_enabled: boolean
+          survey_default_days: number
+          survey_text: string | null
+          google_review_url: string | null
           accent_color: string | null
           address: string | null
           city: string | null
@@ -1088,6 +1224,12 @@ export type Database = {
           zip_code: string | null
         }
         Insert: {
+          aftercare_followup_enabled?: boolean
+          aftercare_followup_text?: string | null
+          survey_enabled?: boolean
+          survey_default_days?: number
+          survey_text?: string | null
+          google_review_url?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -1112,6 +1254,12 @@ export type Database = {
           zip_code?: string | null
         }
         Update: {
+          aftercare_followup_enabled?: boolean
+          aftercare_followup_text?: string | null
+          survey_enabled?: boolean
+          survey_default_days?: number
+          survey_text?: string | null
+          google_review_url?: string | null
           accent_color?: string | null
           address?: string | null
           city?: string | null
@@ -1939,6 +2087,7 @@ export type Database = {
       }
       lead_stage_history: {
         Row: {
+          by_system: boolean
           changed_at: string
           changed_by: string | null
           clinic_id: string
@@ -1949,6 +2098,7 @@ export type Database = {
           to_stage: string
         }
         Insert: {
+          by_system?: boolean
           changed_at?: string
           changed_by?: string | null
           clinic_id: string
@@ -1959,6 +2109,7 @@ export type Database = {
           to_stage: string
         }
         Update: {
+          by_system?: boolean
           changed_at?: string
           changed_by?: string | null
           clinic_id?: string
@@ -2089,6 +2240,10 @@ export type Database = {
       }
       leads: {
         Row: {
+          attended_at: string | null
+          proposal_sent_at: string | null
+          no_show_at: string | null
+          last_incoming_at: string | null
           signup_completed_at: string | null
           signup_consent: Json | null
           signup_flags: string[]
@@ -2132,6 +2287,10 @@ export type Database = {
           zip_code: string | null
         }
         Insert: {
+          attended_at?: string | null
+          proposal_sent_at?: string | null
+          no_show_at?: string | null
+          last_incoming_at?: string | null
           signup_completed_at?: string | null
           signup_consent?: Json | null
           signup_flags?: string[]
@@ -2175,6 +2334,10 @@ export type Database = {
           zip_code?: string | null
         }
         Update: {
+          attended_at?: string | null
+          proposal_sent_at?: string | null
+          no_show_at?: string | null
+          last_incoming_at?: string | null
           signup_completed_at?: string | null
           signup_consent?: Json | null
           signup_flags?: string[]
@@ -4019,6 +4182,8 @@ export type Database = {
       }
       treatments: {
         Row: {
+          aftercare_text: string | null
+          survey_days: number | null
           category: string | null
           category_id: string | null
           clinic_id: string
@@ -4042,6 +4207,8 @@ export type Database = {
           requires_evaluation: boolean
         }
         Insert: {
+          aftercare_text?: string | null
+          survey_days?: number | null
           category?: string | null
           category_id?: string | null
           clinic_id: string
@@ -4065,6 +4232,8 @@ export type Database = {
           requires_evaluation?: boolean
         }
         Update: {
+          aftercare_text?: string | null
+          survey_days?: number | null
           category?: string | null
           category_id?: string | null
           clinic_id?: string
@@ -4682,6 +4851,44 @@ export type Database = {
       }
     }
     Functions: {
+      patient_list: {
+        Args: { p_search?: string | null; p_status?: string | null; p_anamnese?: string | null; p_treatment_id?: string | null; p_contract_from?: string | null; p_contract_to?: string | null; p_order?: string; p_dir?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      day_task_toggle: { Args: { p_task_key: string; p_day: string }; Returns: boolean }
+      onboarding_steps: { Args: Record<PropertyKey, never>; Returns: Json }
+      whats_new: { Args: Record<PropertyKey, never>; Returns: Json }
+      mark_seen: { Args: { p_area: string }; Returns: undefined }
+      access_log_page: {
+        Args: { p_kind?: string | null; p_user_id?: string | null; p_patient_id?: string | null; p_from?: string | null; p_to?: string | null; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      day_tasks_import: { Args: { p_task_keys: string[]; p_day: string }; Returns: undefined }
+      survey_prepare: { Args: { p_survey_id: string; p_channel: string }; Returns: Json }
+      survey_skip: { Args: { p_survey_id: string }; Returns: undefined }
+      survey_handled: { Args: { p_survey_id: string; p_note: string }; Returns: undefined }
+      survey_public_get: { Args: { p_token: string }; Returns: Json }
+      survey_public_answer: {
+        Args: { p_token: string; p_feeling: number; p_result: number; p_service: number; p_nps: number; p_comment?: string | null; p_had_reaction?: boolean; p_reaction_text?: string | null }
+        Returns: Json
+      }
+      survey_report: { Args: { p_from: string; p_to: string }; Returns: Json }
+      global_search: {
+        Args: { p_query: string; p_limit?: number }
+        Returns: { kind: string; id: string; title: string; subtitle: string; url: string }[]
+      }
+      clinic_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: { code: string; total: number; url: string }[]
+      }
+      update_appointment_details: {
+        Args: { p_appointment_id: string; p_treatment_id: string | null; p_appointment_type: string; p_duration_minutes: number; p_notes: string | null }
+        Returns: Json
+      }
+      appointment_audit: {
+        Args: { p_appointment_id: string }
+        Returns: Json
+      }
       register_card_sale: {
         Args: { p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string }
         Returns: string
@@ -4895,7 +5102,7 @@ export type Database = {
         Returns: Json
       }
       sign_public_contract: {
-        Args: { p_full_name: string; p_identity: string; p_token: string }
+        Args: { p_cpf: string; p_full_name: string; p_identity: string; p_token: string }
         Returns: Json
       }
       create_portal_link: {
@@ -4990,12 +5197,50 @@ export type Database = {
         Args: { p_proposal_id: string }
         Returns: number
       }
-      anamnese_link_open: {
-        Args: { p_birth_date: string; p_token: string }
+      anamnese_link_open:
+        | { Args: { p_birth_date: string; p_token: string }; Returns: Json }
+        | { Args: { p_token: string; p_whatsapp: string }; Returns: Json }
+      anamnese_link_submit:
+        | { Args: { p_birth_date: string; p_form_data: Json; p_token: string }; Returns: Json }
+        | { Args: { p_form_data: Json; p_token: string; p_whatsapp: string }; Returns: Json }
+      crm_lost_forecast: {
+        Args: Record<PropertyKey, never>
+        Returns: { lead_id: string; lost_at: string; reason: string }[]
+      }
+      crm_origin_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: { source: string; new_count: number; talked: number; scheduling: number; scheduled: number; attended: number; won: number; won_amount: number; lost: number }[]
+      }
+      aftercare_prepare: {
+        Args: { p_appointment_id: string }
         Returns: Json
       }
-      anamnese_link_submit: {
-        Args: { p_birth_date: string; p_form_data: Json; p_token: string }
+      aftercare_record: {
+        Args: { p_appointment_id: string; p_body: string; p_channel: string }
+        Returns: string
+      }
+      aftercare_followup_done: {
+        Args: { p_send_id: string }
+        Returns: undefined
+      }
+      clinical_note_add: {
+        Args: { p_patient_id: string; p_body: string; p_procedures?: Json; p_appointment_id?: string | null; p_corrects_id?: string | null }
+        Returns: string
+      }
+      clinical_note_hide: {
+        Args: { p_note_id: string; p_reason: string }
+        Returns: undefined
+      }
+      patient_chart: {
+        Args: { p_patient_id: string; p_before?: string | null; p_kind?: string; p_search?: string | null }
+        Returns: Json
+      }
+      lot_recipients: {
+        Args: { p_lot: string }
+        Returns: { patient_id: string; patient_name: string; used_at: string; product: string; brand: string | null; expiry: string | null; note_id: string }[]
+      }
+      anamnese_link_info: {
+        Args: { p_token: string }
         Returns: Json
       }
       ensure_recurring_expenses: {

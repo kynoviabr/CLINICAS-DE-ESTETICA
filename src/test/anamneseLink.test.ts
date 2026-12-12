@@ -8,6 +8,6 @@ describe('anamnese por link', () => {
     const msg = anamneseLinkMessage('Maria Souza', 'Aura Guarujá', url);
     expect(msg).toMatch(/^Olá, Maria! Aqui é da Aura Guarujá\./);
     expect(msg).toContain(url);
-    expect(msg).toContain('data de nascimento');
+    expect(msg).toContain('número de WhatsApp');
   });
 });

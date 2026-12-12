@@ -138,7 +138,7 @@ export function SendAnamneseLink({ patientId, clinicName, treatmentId, label = '
               <DialogHeader>
                 <DialogTitle>Link da anamnese</DialogTitle>
                 <DialogDescription>
-                  A paciente confirma a data de nascimento e responde pelo celular: {result.names.join(', ')}. Vale até {format(parseISO(result.expiresAt), 'dd/MM')} e só pode ser usado uma vez.
+                  A paciente confirma o número de WhatsApp e responde pelo celular: {result.names.join(', ')}. Vale até {format(parseISO(result.expiresAt), 'dd/MM')} e só pode ser usado uma vez.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-3">

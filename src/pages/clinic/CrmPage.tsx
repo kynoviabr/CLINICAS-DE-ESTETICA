@@ -1,6 +1,10 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { PageState } from '@/components/ui/page-state';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, BarChart3, CalendarDays, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { CrmOriginsPanel } from '@/components/crm/CrmOriginsPanel';
 import { PageHeader } from '@/components/ui/page-header';
+import { WhatsNewBanner } from '@/components/WhatsNewBanner';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,6 +32,7 @@ export default function CrmPage() {
   const lean = isLeanPlan(modules);
   const {
     navigate,
+    role,
     search,
     setSearch,
     assignedFilter,
@@ -43,6 +48,9 @@ export default function CrmPage() {
     setDetailsExpanded,
     setQuickCreateOpen,
     leads,
+    isLoading,
+    searchParams,
+    setSearchParams,
     configuredStages,
     visibleStages,
     staff,
@@ -55,9 +63,18 @@ export default function CrmPage() {
   const activeFilters = [assignedFilter, stageFilter, sourceFilter].filter((v) => v !== 'all').length;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const showFilters = filtersOpen || activeFilters > 0;
+  // Atalho da busca global: /clinic/crm?openNew=1 abre o cadastro de lead.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('openNew') !== '1') return;
+    setQuickCreateOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete('openNew');
+    setParams(next, { replace: true });
+  }, [params, setParams, setQuickCreateOpen]);
   return (
     <div>
-      <PageHeader title="CRM Kanban" description="Funil comercial de leads e avaliações da clínica">
+      <PageHeader title="CRM Kanban" description="Funil comercial de contatos e avaliações da clínica">
         <div className="flex gap-2">
           <BrandButton variant="outline" onClick={() => navigate('/clinic/appointments')}>
             <CalendarDays className="w-4 h-4" />
@@ -65,10 +82,11 @@ export default function CrmPage() {
           </BrandButton>
           <BrandButton onClick={() => setQuickCreateOpen(true)}>
             <Plus className="w-4 h-4" />
-            Novo Lead
+            Novo contato
           </BrandButton>
         </div>
       </PageHeader>
+      <WhatsNewBanner area="crm" onView={(since) => { const next = new URLSearchParams(searchParams); next.set('novos', since); setSearchParams(next, { replace: true }); }} />
 
       <Card className="mb-3 border-slate-200 bg-white/95 shadow-sm">
         <CardContent className="space-y-3 p-3">
@@ -79,7 +97,7 @@ export default function CrmPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar por nome, telefone ou CPF"
-                aria-label="Buscar lead"
+                aria-label="Buscar contato"
                 className="h-10 rounded-lg border-slate-200 bg-slate-50/80 pl-10 text-sm"
               />
             </div>
@@ -99,7 +117,7 @@ export default function CrmPage() {
               )}
             </BrandButton>
             <div role="group" aria-label="Forma de ver" className="inline-flex h-10 rounded-lg border border-slate-200 bg-slate-50/80 p-0.5">
-              {([['kanban', 'Kanban', Columns3], ['list', 'Lista', List]] as const).map(([mode, label, Icon]) => (
+              {([['kanban', 'Kanban', Columns3], ['list', 'Lista', List], ...((role === 'admin' || role === 'sales') ? [['origins', 'Origens', BarChart3] as const] : [])] as const).map(([mode, label, Icon]) => (
                 <button
                   key={mode}
                   type="button"
@@ -154,7 +172,7 @@ export default function CrmPage() {
 
           {/* Números do funil numa linha só: informam sem ocupar a tela. */}
           <dl className="flex flex-wrap gap-x-6 gap-y-1 border-t border-slate-100 pt-2.5 text-sm text-slate-600">
-            <div className="flex items-baseline gap-1.5"><dd className="font-semibold text-slate-900">{topKpis.total}</dd><dt>{topKpis.total === 1 ? 'lead em aberto' : 'leads em aberto'}</dt></div>
+            <div className="flex items-baseline gap-1.5"><dd className="font-semibold text-slate-900">{topKpis.total}</dd><dt>{topKpis.total === 1 ? 'contato em aberto' : 'contatos em aberto'}</dt></div>
             <div className="flex items-baseline gap-1.5"><dt>Conversão</dt><dd className="font-semibold text-slate-900">{topKpis.conversion}%</dd></div>
             <div className="flex items-baseline gap-1.5"><dt>Ticket médio</dt><dd className="font-semibold text-slate-900">{formatBRL0(topKpis.ticket)}</dd></div>
             <div className="flex items-baseline gap-1.5"><dt>No funil</dt><dd className="font-semibold text-slate-900">{formatBRL0(topKpis.pipelineValue)}</dd></div>
@@ -205,7 +223,15 @@ export default function CrmPage() {
         </div>
       )}
 
-      <CrmBoard ctx={ctx} />
+      {viewMode === 'origins' ? <CrmOriginsPanel />
+        : !isLoading && leads.length === 0 ? (
+          <PageState
+            kind="empty"
+            title="Ninguém no funil ainda"
+            description="Cadastre o primeiro contato para acompanhar a conversa até a venda."
+            action={<BrandButton onClick={() => setQuickCreateOpen(true)}><Plus className="h-4 w-4" /> Novo contato</BrandButton>}
+          />
+        ) : <CrmBoard ctx={ctx} />}
 
       <QuickCreateLeadDialog ctx={ctx} />
 

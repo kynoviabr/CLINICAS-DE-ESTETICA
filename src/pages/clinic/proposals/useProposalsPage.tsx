@@ -50,7 +50,7 @@ type ProposalItemRow = Database['public']['Tables']['proposal_items']['Row'];
 type PatientLite = Pick<Database['public']['Tables']['patients']['Row'], 'id' | 'full_name' | 'payer_id' | 'is_self_payer' | 'phone'>;
 type TreatmentLite = Pick<Database['public']['Tables']['treatments']['Row'], 'id' | 'name' | 'price' | 'min_price' | 'default_price'>;
 type LeadLite = Pick<Database['public']['Tables']['leads']['Row'], 'id' | 'full_name' | 'kanban_stage' | 'patient_id' | 'proposal_id'>;
-type ProposalWithPatient = ProposalRow & { patients?: { full_name?: string | null; cpf?: string | null } | null };
+export type ProposalWithPatient = ProposalRow & { patients?: { full_name?: string | null; cpf?: string | null } | null };
 type ProposalItemWithTreatment = ProposalItemRow & { treatments?: { name?: string | null } | null };
 type ComboItem = { treatment_id: string | null; quantity: number | null; treatments?: { id?: string | null; name?: string | null; price?: number | null } | null };
 type ComboLite = { id: string; name: string; promotional_price: number | null; treatment_combo_items?: ComboItem[] | null };
@@ -361,7 +361,6 @@ export function useProposalsPage() {
             .update({
               patient_id: selectedPatient,
               proposal_id: proposal.id,
-              kanban_stage: 'proposal_sent',
             })
             .eq('clinic_id', clinicId!)
             .eq('id', prefillLeadId);
@@ -392,16 +391,7 @@ export function useProposalsPage() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase.from('proposals').update({ status: status as ProposalStatus }).eq('id', id);
       if (error) throw error;
-
-      if (status === 'sent' || status === 'accepted') {
-        const nextStage = status === 'accepted' ? 'closed_won' : 'proposal_sent';
-        const { error: leadError } = await supabase
-          .from('leads')
-          .update({ kanban_stage: nextStage })
-          .eq('clinic_id', clinicId!)
-          .eq('proposal_id', id);
-        if (leadError) throw leadError;
-      }
+      // Etapa do CRM (Contrato Fechado / Perdido) é atualizada pelo banco.
     },
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['proposals'] });

@@ -9,7 +9,7 @@ export function portalLinkMessage(fullName: string, clinicName: string, url: str
 /** Próximo passo mostrado no topo do portal. */
 export function nextPortalStep(s: { anamnese_status: string | null; has_birth_date: boolean; contracts_to_sign: number } | null | undefined) {
   if (!s) return null;
-  if (s.anamnese_status !== 'valid') return { kind: 'anamnese' as const, title: 'Preencha sua anamnese', text: 'Leva uns 5 minutos e deixa seu atendimento mais seguro.', canAct: s.has_birth_date };
+  if (s.anamnese_status !== 'valid') return { kind: 'anamnese' as const, title: 'Preencha sua anamnese', text: 'Leva uns 5 minutos e deixa seu atendimento mais seguro.', canAct: true };
   if (s.contracts_to_sign > 0) return { kind: 'contract' as const, title: 'Contrato aguardando assinatura', text: 'A clínica vai te enviar o link para assinar pelo celular.', canAct: false };
   return null;
 }

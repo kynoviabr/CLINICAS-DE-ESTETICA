@@ -1,5 +1,7 @@
+import { useUrlState } from '@/hooks/useUrlState';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { format } from 'date-fns';
 import { ArrowLeft, ChevronLeft, ChevronRight, FileSpreadsheet, FileText } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
@@ -26,14 +28,14 @@ const ROW_STYLE: Record<DreTableRow['kind'], string> = {
 const signed = (row: DreTableRow, v: number) => (['deduction', 'cost', 'expense'].includes(row.kind) && v !== 0 ? -v : v);
 
 /** DRE simplificado em tela cheia: mês, mês anterior e acumulado do ano. Exporta Excel e PDF. */
-export default function DrePage() {
+export default function DrePage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { clinicId } = useUserRole();
   const { clinicName } = useBranding();
   const { isEnabled } = useClinicFeatures();
   const stock = isEnabled('stock');
-  const [month, setMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [month, setMonth] = useUrlState<string>('mes', format(new Date(), 'yyyy-MM'));
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
   const { data, isLoading } = useDreData(clinicId, month);
 
@@ -60,16 +62,16 @@ export default function DrePage() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-background">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+    <div className={embedded ? '' : 'fixed inset-0 z-50 overflow-auto bg-background'}>
+      <div className={embedded ? '' : 'mx-auto max-w-5xl px-4 py-6 sm:px-8'}>
+        <div className={embedded ? 'mb-4 flex flex-wrap items-center justify-end gap-3' : 'mb-6 flex flex-wrap items-center justify-between gap-3'}>
+          {!embedded && <div className="flex items-center gap-3">
             <BrandButton variant="ghost" onClick={() => navigate(-1)} aria-label="Voltar"><ArrowLeft className="h-4 w-4" /> Voltar</BrandButton>
             <div>
               <h1 className="font-heading text-2xl font-bold">DRE simplificado</h1>
               <p className="text-sm text-muted-foreground">{clinicName}</p>
             </div>
-          </div>
+          </div>}
           <div className="flex flex-wrap gap-2">
             <BrandButton variant="outline" onClick={() => doExport('xlsx')} disabled={!data || !!exporting}>
               <FileSpreadsheet className="h-4 w-4" /> {exporting === 'xlsx' ? 'Gerando…' : 'Excel'}
@@ -93,7 +95,7 @@ export default function DrePage() {
         )}
 
         {isLoading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Carregando…</p>
+          <PageState kind="loading" />
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full min-w-[640px] text-sm">

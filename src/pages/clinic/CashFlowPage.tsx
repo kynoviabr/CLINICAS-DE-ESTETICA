@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PageState } from '@/components/ui/page-state';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -27,7 +28,7 @@ const PRESETS: Record<Preset, { label: string; range: () => [string, string]; fo
 };
 
 /** Fluxo de caixa: o que entrou e saiu e o que vai entrar e sair, com saldo projetado. */
-export default function CashFlowPage() {
+export default function CashFlowPage({ embedded = false }: { embedded?: boolean }) {
   const { clinicId } = useBranding();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -60,9 +61,11 @@ export default function CashFlowPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Fluxo de caixa" description="Entradas e saídas realizadas e previstas, com saldo projetado.">
-        <Link to="/clinic/financeiro"><BrandButton variant="outline"><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton></Link>
-      </PageHeader>
+      {!embedded && (
+        <PageHeader title="Fluxo de caixa" description="Entradas e saídas realizadas e previstas, com saldo projetado.">
+          <Link to="/clinic/financeiro"><BrandButton variant="outline"><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton></Link>
+        </PageHeader>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border bg-muted/60 p-1">
@@ -100,7 +103,7 @@ export default function CashFlowPage() {
       </div>
 
       <Card className="shadow-card"><CardContent className="overflow-x-auto p-0">
-        {isLoading ? <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p> : rows.length === 0 ? (
+        {isLoading ? <PageState kind="loading" /> : rows.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">Sem entradas ou saídas neste período.</p>
         ) : (
           <table className="w-full min-w-[640px] text-sm">

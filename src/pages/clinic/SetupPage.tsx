@@ -1,3 +1,4 @@
+import { COLOR_INPUT_EMPTY } from '@/lib/brand/colors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -491,7 +492,7 @@ export default function SetupPage() {
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
-                  <input type="color" aria-label="Outra cor" value={/^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : '#000000'} onChange={(e) => setBrand({ ...brand, color: e.target.value })} className="h-10 w-12 cursor-pointer rounded-md border bg-card p-1" />
+                  <input type="color" aria-label="Outra cor" value={/^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : COLOR_INPUT_EMPTY} onChange={(e) => setBrand({ ...brand, color: e.target.value })} className="h-10 w-12 cursor-pointer rounded-md border bg-card p-1" />
                   <Input aria-label="Código da cor" value={brand.color} onChange={(e) => setBrand({ ...brand, color: e.target.value.trim() })} className="h-10 w-32 font-mono" />
                   <span className="text-xs text-muted-foreground">ou use a cor exata da sua marca</span>
                 </div>

@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui/page-header';
+import { WhatsNewBanner } from '@/components/WhatsNewBanner';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,9 +28,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { type ViewMode } from '@/lib/agenda/model';
 import { MobileFilters } from '@/components/ui/mobile-filters';
 import { MiniCalendar } from './agenda/MiniCalendar';
+import { NewAppointmentsDialog } from './agenda/NewAppointmentsDialog';
 
 export default function AppointmentsPage() {
   const ctx = useAgendaPage();
+  const [newSince, setNewSince] = useState<string | null>(null);
   const {
     user,
     viewMode,
@@ -65,6 +68,8 @@ export default function AppointmentsPage() {
     headerLabel,
     setCurrentDate,
     searchParams,
+    appointmentsLoaded,
+    filteredAppointments,
   } = ctx;
   const { modules } = useClinicPlan();
   // Essencial: agenda simples, sem lista de espera nem disparos manuais de WhatsApp.
@@ -131,6 +136,8 @@ export default function AppointmentsPage() {
           <Plus className="w-4 h-4" /> Novo agendamento
         </BrandButton>
       </PageHeader>
+      <WhatsNewBanner area="agenda" onView={setNewSince} />
+      <NewAppointmentsDialog since={newSince} onClose={() => setNewSince(null)} onPick={(d) => { setNewSince(null); setCurrentDate(d); setViewMode('day'); }} />
 
       <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
         {/* Lateral: mini calendário + resumo do período */}
@@ -273,6 +280,13 @@ export default function AppointmentsPage() {
       )}
 
           <TodayQueue ctx={ctx} />
+
+      {appointmentsLoaded && filteredAppointments.length === 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          <span>{viewMode === 'day' ? 'Nenhum agendamento neste dia.' : viewMode === 'month' ? 'Nenhum agendamento neste mês.' : 'Nenhum agendamento nesta semana.'}</span>
+          <BrandButton size="sm" onClick={openNew}><Plus className="h-4 w-4" /> Agendar</BrandButton>
+        </div>
+      )}
 
       {/* Calendar */}
       <MonthView ctx={ctx} />

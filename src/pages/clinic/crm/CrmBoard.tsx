@@ -1,13 +1,15 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { GripVertical, MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { stageAppearance, relativeDate, normalizePhone, getRiskLabel, getFollowUpStatus, isFollowUpDue, getPriorityBadge, getLeadSourceMeta } from '@/lib/crm/model';
+import { lostCountdown, stageAppearance, relativeDate, normalizePhone, getRiskLabel, getFollowUpStatus, isFollowUpDue, getPriorityBadge, getLeadSourceMeta, type LeadRow } from '@/lib/crm/model';
 import type { CrmPageController } from './useCrmPage';
 
 export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
@@ -37,10 +39,22 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
     completeFollowUpMutation,
     bulkCompleteFollowUpMutation,
     canOpenWhatsApp,
+    user,
+    searchParams,
   } = ctx;
+  const novos = searchParams.get('novos');
   // Soltar na coluna "Finalizado": a pessoa escolhe se fechou ou perdeu.
   const [finishLead, setFinishLead] = useState<(typeof leads)[number] | null>(null);
   const stageLabel = (code: string) => stageMap[code]?.label || code;
+  // "Vai para Perdido em X dias" (C3), calculado no banco com os prazos da clínica.
+  const { data: lostForecast = {} } = useQuery({
+    queryKey: ['crm-lost-forecast', leads.length],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('crm_lost_forecast');
+      return Object.fromEntries((data ?? []).map((r) => [r.lead_id, r.lost_at])) as Record<string, string>;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   return (
     <>
     {viewMode === 'kanban' ? (
@@ -82,6 +96,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                 const isStale = Math.abs((Date.now() - new Date(lead.last_interaction_at || lead.stage_changed_at || lead.created_at).getTime()) / (1000 * 60 * 60 * 24)) > 3;
                 const followUp = getFollowUpStatus(lead.next_action_at);
                 const priority = getPriorityBadge(lead.priority_level);
+                const isNew = !!novos && lead.created_at > novos && (lead as { created_by?: string | null }).created_by !== user?.id;
                 const source = getLeadSourceMeta(lead.source);
                 return (
                   <button
@@ -89,7 +104,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                     draggable
                     onDragStart={() => setDragLeadId(lead.id)}
                     onClick={() => setLeadDrawer(lead)}
-                    className={`w-full rounded-lg border bg-white/95 p-2 text-left shadow-sm transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isStale ? 'border-rose-300' : 'border-slate-200'}`}
+                    className={`w-full rounded-lg border bg-white/95 p-2 text-left shadow-sm transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isStale ? 'border-rose-300' : 'border-slate-200'} ${isNew ? 'ring-2 ring-primary/60' : ''}`}
                     title={isStale ? 'Sem contato há mais de 3 dias' : undefined}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -98,7 +113,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                         {lead.signup_completed_at && (
                           <span
                             className={`mt-0.5 mr-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${(lead.signup_flags || []).length ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}
-                            title={(lead.signup_flags || []).length ? 'Cadastro feito pelo lead: há avisos para conferir' : 'Cadastro feito pelo lead'}
+                            title={(lead.signup_flags || []).length ? 'Cadastro feito pelo contato: há avisos para conferir' : 'Cadastro feito pelo contato'}
                           >
                             {(lead.signup_flags || []).length ? 'Cadastro: conferir' : 'Cadastro completo'}
                           </span>
@@ -108,6 +123,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                             {stageLabel(lead.kanban_stage)}
                           </span>
                         )}
+                        <LeadBadges lead={lead} lostAt={lostForecast[lead.id]} />
                         {lead.next_action && (
                           <p className="mt-0.5 truncate text-[10px] text-slate-500">{lead.next_action}</p>
                         )}
@@ -257,7 +273,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
                     onCheckedChange={(checked) => setSelectedLeadIds(checked ? filteredLeads.map((lead) => lead.id) : [])}
                   />
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Lead</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Contato</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Origem</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Etapa</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Responsável</th>
@@ -361,7 +377,7 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Finalizar {finishLead?.full_name}</DialogTitle>
-          <DialogDescription>Esse lead fechou ou foi perdido?</DialogDescription>
+          <DialogDescription>Esse contato fechou ou foi perdido?</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2">
           <BrandButton onClick={() => { if (finishLead) requestLeadStageMove(finishLead, 'closed_won'); setFinishLead(null); }}>
@@ -374,5 +390,20 @@ export function CrmBoard({ ctx }: { ctx: CrmPageController }) {
       </DialogContent>
     </Dialog>
     </>
+  );
+}
+
+/** Selos do cartão: Compareceu, Proposta enviada, Faltou e "Vai para Perdido em X dias". */
+function LeadBadges({ lead, lostAt }: { lead: LeadRow; lostAt?: string }) {
+  const countdown = lostCountdown(lostAt);
+  const open = lead.kanban_stage !== 'closed_won' && lead.kanban_stage !== 'closed_lost';
+  if (!open || !(lead.attended_at || lead.proposal_sent_at || lead.no_show_at || countdown)) return null;
+  return (
+    <div className="mt-0.5 flex flex-wrap gap-1">
+      {lead.attended_at && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">Compareceu</span>}
+      {lead.proposal_sent_at && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">Proposta enviada</span>}
+      {lead.no_show_at && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-700">Faltou</span>}
+      {countdown && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">{countdown}</span>}
+    </div>
   );
 }

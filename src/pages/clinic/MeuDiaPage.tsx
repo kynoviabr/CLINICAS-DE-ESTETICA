@@ -1,3 +1,5 @@
+import { HomeAlerts } from '@/components/HomeAlerts';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,10 +25,15 @@ import { todayIso } from '@/lib/finance/installments';
 import { MONTHLY_GOAL_KEY, goalProgress, monthBounds, parseGoal, summarizeMonth } from '@/lib/finance/simpleFinance';
 import { formatBRL, whatsappLink } from '@/lib/proposals/sale';
 import { StockSummaryCard } from '@/components/stock/StockSummaryCard';
+import { AftercareFollowupsCard } from '@/components/aftercare/AftercareFollowupsCard';
+import { CrmFollowupsCard } from '@/components/crm/CrmFollowupsCard';
+import { SurveysToSendCard } from '@/components/survey/SurveysToSendCard';
 import { formatPhone } from '@/lib/patients/validation';
 import { buildEvaluationScheduleLink, lostReasons } from '@/lib/crm/model';
 import { errorMessage } from '@/lib/errors';
 import { OnboardingChecklist } from '@/components/home/OnboardingChecklist';
+import { FirstSteps } from '@/components/home/FirstSteps';
+import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import { readClinicSetting } from '@/lib/setup/clinicSetup';
 import {
   FUNNEL_COLUMNS, buildDayTasks, clientsToRenew, daysWithoutContact, freeSlots, funnelColumnOf, moneyInsight, type FunnelColumnKey,
@@ -39,24 +46,20 @@ type ApptRow = {
   patients: Person; leads: Person; treatments: { name: string | null } | null;
 };
 type LeadRow = {
-  id: string; full_name: string; phone: string | null; kanban_stage: string; stage_changed_at: string | null;
+  id: string; full_name: string; phone: string | null; kanban_stage: string; proposal_sent_at?: string | null; stage_changed_at: string | null;
   last_interaction_at: string | null; created_at: string; proposal_id: string | null; assigned_to: string | null;
   notes: string | null; treatments_of_interest: string[] | null; patient_id: string | null;
   proposals: { final_amount: number | null; status: string | null } | null;
 };
 
-const DONE_PREFIX = 'meudia-feito';
-const readDone = (key: string): string[] => {
-  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
-};
-const writeDone = (key: string, ids: string[]) => {
-  try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* sem armazenamento: só não lembra */ }
-};
+// Antes as tarefas feitas ficavam no navegador; agora ficam no banco (spec UX Fase 2 §4).
+const OLD_DONE_PREFIX = 'meudia-feito';
 
-const statusLabel = (s: string) => (s === 'confirmed' ? 'Confirmada' : s === 'completed' ? 'Atendida' : s === 'in_progress' ? 'Em atendimento' : s === 'no_show' ? 'Faltou' : 'A confirmar');
 
 export default function MeuDiaPage() {
   const { clinicId, role } = useUserRole();
+  const setupStatus = useOnboardingStatus(clinicId, role === 'admin');
+  const setupDone = !!setupStatus.data && (setupStatus.data.complete || setupStatus.data.hidden);
   const { user } = useAuth();
   const { clinicName } = useBranding();
   const { toast } = useToast();
@@ -69,8 +72,27 @@ export default function MeuDiaPage() {
   const tomorrow = addDays(now, 1);
   const month = today.slice(0, 7);
   const { start: monthStart, end: monthEnd } = monthBounds(month);
-  const doneKey = `${DONE_PREFIX}-${clinicId}-${today}`;
-  const [done, setDone] = useState<string[]>(() => readDone(doneKey));
+  const { data: done = [] } = useQuery({
+    queryKey: ['meudia-done', clinicId, today],
+    enabled: !!clinicId,
+    queryFn: async () => {
+      // Uma vez só: leva ao banco o que estava no navegador e apaga de lá.
+      const oldKey = `${OLD_DONE_PREFIX}-${clinicId}-${today}`;
+      let old: string[] = [];
+      try { old = JSON.parse(localStorage.getItem(oldKey) || '[]'); } catch { old = []; }
+      if (old.length) {
+        const { error: importError } = await supabase.rpc('day_tasks_import', { p_task_keys: old, p_day: today });
+        if (!importError) {
+          try {
+            Object.keys(localStorage).filter((k) => k.startsWith(`${OLD_DONE_PREFIX}-`)).forEach((k) => localStorage.removeItem(k));
+          } catch { /* sem armazenamento */ }
+        }
+      }
+      const { data, error } = await supabase.from('day_task_done').select('task_key').eq('clinic_id', clinicId!).eq('done_on', today);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.task_key);
+    },
+  });
   const [newLeadOpen, setNewLeadOpen] = useState(false);
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', interest: '' });
   const [lostLead, setLostLead] = useState<LeadRow | null>(null);
@@ -110,7 +132,7 @@ export default function MeuDiaPage() {
     queryKey: ['meudia-leads', clinicId],
     queryFn: async () => {
       const { data, error } = await supabase.from('leads')
-        .select('id, full_name, phone, kanban_stage, stage_changed_at, last_interaction_at, created_at, proposal_id, assigned_to, notes, treatments_of_interest, patient_id, proposals(final_amount, status)')
+        .select('id, full_name, phone, kanban_stage, proposal_sent_at, stage_changed_at, last_interaction_at, created_at, proposal_id, assigned_to, notes, treatments_of_interest, patient_id, proposals(final_amount, status)')
         .eq('clinic_id', clinicId!).is('deleted_at', null).neq('kanban_stage', 'closed_lost')
         .order('created_at', { ascending: false }).limit(500);
       if (error) throw error;
@@ -198,7 +220,7 @@ export default function MeuDiaPage() {
   const columns = useMemo(() => {
     const map: Record<FunnelColumnKey, LeadRow[]> = { interessada: [], avaliacao: [], proposta: [], fechou: [] };
     for (const l of leads) {
-      const col = funnelColumnOf(l.kanban_stage);
+      const col = funnelColumnOf(l.kanban_stage, l.proposal_sent_at);
       if (!col) continue;
       if (col === 'fechou' && (l.stage_changed_at || '').slice(0, 10) < monthStart) continue;
       map[col].push(l);
@@ -226,7 +248,7 @@ export default function MeuDiaPage() {
     clinicName,
     tomorrowUnconfirmed: tomorrowUnconfirmed.map((a) => ({ id: a.id, name: personOf(a)?.full_name || 'Cliente', phone: personOf(a)?.phone ?? null, start_time: a.start_time, service: a.treatments?.name || (a.appointment_type === 'evaluation' ? 'Avaliação' : null) })),
     coldLeads: leads
-      .filter((l) => ['interessada', 'avaliacao', 'proposta'].includes(funnelColumnOf(l.kanban_stage) || '') && daysWithoutContact(l, now) >= 3)
+      .filter((l) => ['interessada', 'avaliacao', 'proposta'].includes(funnelColumnOf(l.kanban_stage, l.proposal_sent_at) || '') && daysWithoutContact(l, now) >= 3)
       .map((l) => ({ id: l.id, name: l.full_name, phone: l.phone, days: daysWithoutContact(l, now), interest: l.treatments_of_interest?.[0] || null }))
       .sort((a, b) => b.days - a.days),
     expiringProposals: negotiatingList
@@ -253,10 +275,12 @@ export default function MeuDiaPage() {
 
   const refresh = () => ['meudia-appts', 'meudia-leads', 'meudia-proposals', 'crm-leads', 'proposals', 'meudia-expenses'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
-  const toggleDone = (id: string) => {
-    const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
-    setDone(next);
-    writeDone(doneKey, next);
+  const toggleDone = async (id: string) => {
+    const key = ['meudia-done', clinicId, today];
+    qc.setQueryData<string[]>(key, (cur = []) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    const { error } = await supabase.rpc('day_task_toggle', { p_task_key: id, p_day: today });
+    if (error) toast({ title: 'Não foi possível marcar a tarefa', variant: 'destructive' });
+    qc.invalidateQueries({ queryKey: key });
   };
 
   const run = async (key: string, fn: () => Promise<void>, ok?: string) => {
@@ -292,7 +316,7 @@ export default function MeuDiaPage() {
     if (error) throw error;
     setLeadForm({ name: '', phone: '', interest: '' });
     setNewLeadOpen(false);
-  }, 'Interessada cadastrada');
+  }, 'Contato cadastrado');
 
   const markLost = () => run('lost', async () => {
     if (!lostLead) return;
@@ -341,12 +365,16 @@ export default function MeuDiaPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <BrandButton variant="outline" onClick={() => navigate('/clinic/appointments?openNew=1')}><CalendarPlus className="h-4 w-4" /> Agendar</BrandButton>
-          <BrandButton variant="outline" onClick={() => setNewLeadOpen(true)}><UserPlus className="h-4 w-4" /> Interessada</BrandButton>
+          <BrandButton variant="outline" onClick={() => setNewLeadOpen(true)}><UserPlus className="h-4 w-4" /> Contato</BrandButton>
           <BrandButton onClick={() => navigate('/clinic/proposals?openNew=1')}><Plus className="h-4 w-4" /> Nova proposta</BrandButton>
         </div>
       </div>
 
+      <HomeAlerts />
+
       {role === 'admin' && <OnboardingChecklist clinicId={clinicId} />}
+      {/* Depois da implantação (ou para quem não é admin): os primeiros passos de uso. */}
+      {(role !== 'admin' || setupDone) && <FirstSteps />}
 
       {/* Ordem: o dia (agenda e tarefas), interessadas, dinheiro do mês, contas a pagar. */}
       {/* Agenda e Tarefas de hoje */}
@@ -372,7 +400,7 @@ export default function MeuDiaPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{person?.full_name || 'Cliente'}</p>
                         <p className="truncate text-sm text-muted-foreground">{a.treatments?.name || (a.appointment_type === 'evaluation' ? 'Avaliação' : 'Atendimento')}</p>
-                        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.status === 'scheduled' ? 'bg-warning/15 text-warning' : 'bg-success/15 text-success'}`}>{statusLabel(a.status)}</span>
+                        <StatusBadge domain="appointment" status={a.status} className="mt-1" />
                       </div>
                       {a.status === 'scheduled' && (
                         <BrandButton size="sm" variant="outline" onClick={() => confirmAppt(a)} disabled={busy === `c-${a.id}`}>Confirmar</BrandButton>
@@ -427,11 +455,11 @@ export default function MeuDiaPage() {
         </Card>
       </div>
 
-      {/* Interessadas */}
+      {/* Contatos */}
       <Card className="shadow-card">
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <CardTitle className="text-base">Interessadas</CardTitle>
+            <CardTitle className="text-base">Contatos</CardTitle>
             <Link to="/clinic/crm" className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver todas</Link>
           </div>
         </CardHeader>
@@ -513,6 +541,10 @@ export default function MeuDiaPage() {
         </CardContent>
       </Card>
 
+      <AftercareFollowupsCard clinicId={clinicId} />
+      {role !== 'sales' && <SurveysToSendCard clinicId={clinicId} />}
+      {role !== 'professional' && <CrmFollowupsCard clinicId={clinicId} />}
+
       {/* Estoque e Contas a Pagar */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <StockSummaryCard clinicId={clinicId} />
@@ -523,7 +555,7 @@ export default function MeuDiaPage() {
               <CardTitle className="flex items-center gap-2 text-base">
                 <Receipt className="h-4 w-4" /> Contas a Pagar
               </CardTitle>
-              <Link to="/clinic/despesas" className="text-sm font-medium text-primary underline-offset-2 hover:underline">
+              <Link to="/clinic/financeiro?aba=a-pagar" className="text-sm font-medium text-primary underline-offset-2 hover:underline">
                 Abrir despesas
               </Link>
             </div>

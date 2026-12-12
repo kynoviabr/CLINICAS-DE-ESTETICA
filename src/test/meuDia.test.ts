@@ -10,6 +10,8 @@ describe('Meu dia', () => {
     expect(funnelColumnOf(null)).toBe('interessada');
     expect(funnelColumnOf('scheduled')).toBe('avaliacao');
     expect(funnelColumnOf('proposal_sent')).toBe('proposta');
+    expect(funnelColumnOf('scheduling')).toBe('interessada');
+    expect(funnelColumnOf('scheduled', '2026-11-01T10:00:00')).toBe('proposta');
     expect(funnelColumnOf('closed_won')).toBe('fechou');
     expect(funnelColumnOf('closed_lost')).toBeNull();
   });

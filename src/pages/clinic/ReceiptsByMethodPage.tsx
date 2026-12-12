@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useUrlState } from '@/hooks/useUrlState';
+import { PageState } from '@/components/ui/page-state';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { endOfMonth, format, parseISO } from 'date-fns';
@@ -27,7 +28,7 @@ type PaidDetail = {
 };
 
 /** Financeiro › Recebimentos por forma: quanto entrou em Pix, cartão, dinheiro, boleto... */
-export default function ReceiptsByMethodPage() {
+export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { clinicId } = useUserRole();
@@ -114,8 +115,8 @@ export default function ReceiptsByMethodPage() {
 
   return (
     <div>
-      <PageHeader title="Recebimentos por forma" description="Quanto entrou no Pix, no cartão, em dinheiro e no boleto.">
-        <BrandButton variant="ghost" onClick={() => navigate('/clinic/financeiro')}><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton>
+      <PageHeader title="Recebimentos por forma" description="Quanto entrou no Pix, no cartão, em dinheiro e no boleto." embedded={embedded}>
+        {!embedded && <BrandButton variant="ghost" onClick={() => navigate('/clinic/financeiro')}><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton>}
         <BrandButton variant="outline" onClick={() => doExport('xlsx')} disabled={!data || !!exporting}>
           <FileSpreadsheet className="h-4 w-4" /> {exporting === 'xlsx' ? 'Gerando…' : 'Excel'}
         </BrandButton>
@@ -148,7 +149,7 @@ export default function ReceiptsByMethodPage() {
       </CardContent></Card>
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Carregando…</p>
+        <PageState kind="loading" />
       ) : summary.methods.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Nenhum recebimento em {monthLabel(month).toLowerCase()}.</p>
       ) : (

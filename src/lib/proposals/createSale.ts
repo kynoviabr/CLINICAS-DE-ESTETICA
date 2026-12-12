@@ -12,7 +12,7 @@ export interface LeadForSale {
   patient_id: string | null;
 }
 
-/** Interessada vira cliente (ou é ligada à cliente que já tem o mesmo CPF). */
+/** Contato vira cliente (ou é ligada à cliente que já tem o mesmo CPF). */
 export async function ensurePatientFromLead(clinicId: string, lead: LeadForSale): Promise<string> {
   if (lead.patient_id) return lead.patient_id;
   const duplicates = (lead.cpf || lead.phone)
@@ -94,8 +94,8 @@ export async function createSale(input: CreateSaleInput) {
     await supabase.from('leads').update({
       patient_id: input.patientId,
       proposal_id: proposal.id,
-      kanban_stage: input.closeNow ? 'closed_won' : 'proposal_sent',
-      ...(input.closeNow ? { converted_at: new Date().toISOString() } : {}),
+      // Sem fechar agora: o banco põe em Agendado com o selo "Proposta enviada".
+      ...(input.closeNow ? { kanban_stage: 'closed_won', converted_at: new Date().toISOString() } : {}),
     }).eq('clinic_id', input.clinicId).eq('id', leadId);
   }
 

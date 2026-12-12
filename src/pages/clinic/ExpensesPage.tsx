@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { DataTable } from '@/components/ui/data-table';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { clampPage, paginate, sortRows } from '@/lib/table/tableState';
 import { useUrlState } from '@/hooks/useUrlState';
 import { BreakdownBars } from '@/components/finance/BreakdownBars';
 import { Link } from 'react-router-dom';
@@ -23,6 +26,7 @@ import { monthBounds, monthLabel, shiftMonth } from '@/lib/finance/simpleFinance
 import { formatBRL } from '@/lib/proposals/sale';
 
 type Expense = Tables<'expenses'>;
+type ExpenseSort = 'vencimento' | 'categoria' | 'valor';
 type Form = { id: string | null; amount: string; date: string; category: string; otherCategory: string; description: string; paid: boolean; recurring: boolean; isCopy: boolean;
   supplier: string; dueDate: string; installments: number; paidAt: string; paymentMethod: string };
 
@@ -33,7 +37,7 @@ const todayStr = () => format(new Date(), 'yyyy-MM-dd');
 const OTHER = '__outra__';
 const toNumber = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'));
 
-export default function ExpensesPage() {
+export default function ExpensesPage({ embedded = false }: { embedded?: boolean }) {
   const { clinicId } = useUserRole();
   const { isEnabled } = useClinicFeatures();
   const { toast } = useToast();
@@ -60,6 +64,11 @@ export default function ExpensesPage() {
     },
     enabled: !!clinicId,
   });
+  const table = useTableUrlState<ExpenseSort>({ sort: 'vencimento', dir: 'asc' }, ['vencimento', 'categoria', 'valor']);
+  const sortedExpenses = sortRows(expenses, (e) => (
+    table.sort === 'categoria' ? e.category : table.sort === 'valor' ? Number(e.amount) : (e.due_date || e.expense_date)
+  ), table.dir);
+  const expensesPage = clampPage(String(table.page), sortedExpenses.length);
 
   const { data: usedCategories = [] } = useQuery({
     queryKey: ['expense-categories', clinicId],
@@ -156,7 +165,7 @@ export default function ExpensesPage() {
   if (!isEnabled('expenses')) {
     return (
       <div>
-        <PageHeader title="Despesas" />
+        <PageHeader title="Despesas" embedded={embedded} />
         <p className="text-sm text-muted-foreground">Despesas está desligado. Para usar, ligue em Configurações › Geral › Funcionalidades.</p>
       </div>
     );
@@ -164,8 +173,8 @@ export default function ExpensesPage() {
 
   return (
     <div>
-      <PageHeader title="Despesas" description="O que a clínica gastou no mês: aluguel, anúncios, contador, material...">
-        <Link to="/clinic/financeiro/dre"><BrandButton variant="outline"><FileBarChart className="w-4 h-4" /> DRE</BrandButton></Link>
+      <PageHeader title="Despesas" description="O que a clínica gastou no mês: aluguel, anúncios, contador, material..." embedded={embedded}>
+        {!embedded && <Link to="/clinic/financeiro?aba=dre"><BrandButton variant="outline"><FileBarChart className="w-4 h-4" /> DRE</BrandButton></Link>}
         <BrandButton onClick={openNew}><Plus className="w-4 h-4" /> Nova despesa</BrandButton>
       </PageHeader>
 
@@ -194,48 +203,66 @@ export default function ExpensesPage() {
         </CardContent></Card>
       )}
 
-      <Card className="shadow-card"><CardContent className="p-0">
-        {isLoading ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Carregando…</p>
-        ) : expenses.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="font-medium">Nenhuma despesa em {monthLabel(month).toLowerCase()}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Lance aluguel, contador e outras fixas com "repete todo mês" e elas aparecem sozinhas nos próximos meses.</p>
-            <BrandButton className="mt-4" onClick={openNew}><Plus className="w-4 h-4" /> Nova despesa</BrandButton>
+      <DataTable<Expense>
+        caption="Despesas do mês"
+        loading={isLoading}
+        rows={paginate(sortedExpenses, expensesPage)}
+        rowKey={(e) => e.id}
+        total={sortedExpenses.length}
+        page={expensesPage}
+        onPage={table.setPage}
+        sort={table.sort}
+        dir={table.dir}
+        onSort={(k, d) => table.toggleSort(k as ExpenseSort, d)}
+        onRowClick={(e) => openEdit(e)}
+        empty={{
+          title: `Nenhuma despesa em ${monthLabel(month).toLowerCase()}`,
+          description: 'Lance aluguel, contador e outras fixas com "repete todo mês" e elas aparecem sozinhas nos próximos meses.',
+          action: <BrandButton onClick={openNew}><Plus className="w-4 h-4" /> Nova despesa</BrandButton>,
+        }}
+        actions={[
+          { label: 'Editar', icon: <Pencil className="h-4 w-4" />, onSelect: (e) => openEdit(e) },
+          { label: 'Marcar como paga', onSelect: (e) => togglePaid.mutate(e), hidden: (e) => !!e.paid },
+          { label: 'Marcar como a pagar', onSelect: (e) => togglePaid.mutate(e), hidden: (e) => !e.paid },
+          { label: 'Excluir', icon: <Trash2 className="h-4 w-4" />, destructive: true, onSelect: (e) => { if (window.confirm('Excluir esta despesa?')) remove.mutate(e); } },
+        ]}
+        columns={[
+          { key: 'vencimento', header: 'Vencimento', sortable: true, cell: (e) => <span className="text-muted-foreground">{format(parseISO(e.due_date || e.expense_date), 'dd/MM/yyyy')}</span> },
+          {
+            key: 'categoria', header: 'Categoria', sortable: true,
+            cell: (e) => (
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-medium text-foreground">
+                  {e.category}
+                  {(e.recurring || e.recurrence_parent) && <span title="Repete todo mês"><Repeat className="h-3.5 w-3.5 text-muted-foreground" /></span>}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{[e.supplier, e.description].filter(Boolean).join(' · ')}</p>
+              </div>
+            ),
+          },
+          { key: 'valor', header: 'Valor', sortable: true, defaultDir: 'desc', className: 'text-right', cell: (e) => <span className="font-semibold text-foreground">{formatBRL(Number(e.amount))}</span> },
+          {
+            key: 'situacao', header: 'Situação',
+            cell: (e) => (
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.paid ? 'bg-success/10 text-success' : 'bg-warning/15 text-warning'}`}>
+                {e.paid ? `Pago${e.paid_at ? ` em ${format(parseISO(e.paid_at), 'dd/MM')}` : ''}${e.paid && e.payment_method ? ` (${PAY_METHODS[e.payment_method] || e.payment_method})` : ''}` : 'A pagar'}
+              </span>
+            ),
+          },
+        ]}
+        mobileCard={(e) => (
+          <div className="space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-medium text-sm text-foreground">{e.category}</p>
+              <span className="font-semibold text-sm">{formatBRL(Number(e.amount))}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {e.paid ? 'Pago' : `Vence ${format(parseISO(e.due_date || e.expense_date), 'dd/MM')}`}
+              {e.supplier ? ` · ${e.supplier}` : ''}
+            </p>
           </div>
-        ) : (
-          <ul className="divide-y">
-            {expenses.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="w-12 text-xs text-muted-foreground">{format(parseISO(e.expense_date), 'dd/MM')}</div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-sm font-medium">
-                    {e.category}
-                    {(e.recurring || e.recurrence_parent) && <span title="Repete todo mês"><Repeat className="h-3.5 w-3.5 text-muted-foreground" /></span>}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {[e.supplier, e.description].filter(Boolean).join(' · ')}
-                    {e.paid ? (e.paid_at ? ` · pago em ${format(parseISO(e.paid_at), 'dd/MM')}${e.payment_method ? ` (${PAY_METHODS[e.payment_method] || e.payment_method})` : ''}` : '') : e.due_date ? ` · vence ${format(parseISO(e.due_date), 'dd/MM')}` : ''}
-                  </p>
-                </div>
-                <span className="font-semibold">{formatBRL(Number(e.amount))}</span>
-                <button
-                  type="button"
-                  onClick={() => togglePaid.mutate(e)}
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}
-                  title="Clique para mudar"
-                >
-                  {e.paid ? 'Pago' : 'A pagar'}
-                </button>
-                <BrandButton size="sm" variant="ghost" aria-label="Editar" onClick={() => openEdit(e)}><Pencil className="h-3.5 w-3.5" /></BrandButton>
-                <BrandButton size="sm" variant="ghost" aria-label="Excluir" onClick={() => { if (window.confirm('Excluir esta despesa?')) remove.mutate(e); }}>
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                </BrandButton>
-              </li>
-            ))}
-          </ul>
         )}
-      </CardContent></Card>
+      />
 
       <Dialog open={!!form} onOpenChange={(o) => { if (!o) setForm(null); }}>
         <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">

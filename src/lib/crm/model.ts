@@ -50,6 +50,20 @@ export interface LeadRow {
   signup_completed_at?: string | null;
   signup_flags?: string[] | null;
   signup_phone?: string | null;
+  /** Selos do Agendado e última mensagem recebida (preenchidos pelo banco). */
+  attended_at?: string | null;
+  proposal_sent_at?: string | null;
+  no_show_at?: string | null;
+  last_incoming_at?: string | null;
+}
+
+/** "Vai para Perdido em X dias" — só a partir de 2 dias antes (C3). */
+export function lostCountdown(lostAt: string | null | undefined, now: Date = new Date()): string | null {
+  if (!lostAt) return null;
+  const days = Math.ceil((new Date(lostAt).getTime() - now.getTime()) / 86400000);
+  if (days > 2) return null;
+  if (days <= 0) return 'Vai para Perdido hoje';
+  return days === 1 ? 'Vai para Perdido amanhã' : `Vai para Perdido em ${days} dias`;
 }
 
 export interface RenewalTaskRow {
@@ -124,19 +138,33 @@ export const proposalStatusLabel: Record<LeadProposalRow['status'], string> = {
 };
 
 export const defaultStages: StageDefinition[] = [
-  { code: 'new_lead', label: 'Novo Lead', accent: 'bg-slate-100 text-slate-700', surface: 'from-slate-50 to-white border-slate-200', description: 'Entradas novas sem contato.', isSystem: true },
-  { code: 'contacted', label: 'Contato Iniciado', accent: 'bg-sky-100 text-sky-700', surface: 'from-sky-50 to-white border-sky-200', description: 'Primeiro contato em andamento.', isSystem: true },
-  { code: 'scheduled', label: 'Agendado', accent: 'bg-cyan-100 text-cyan-700', surface: 'from-cyan-50 to-white border-cyan-200', description: 'Avaliação marcada e acompanhada.', isSystem: true },
-  { code: 'proposal_sent', label: 'Proposta', accent: 'bg-amber-100 text-amber-700', surface: 'from-amber-50 to-white border-amber-200', description: 'Proposta criada ou em negociação.', isSystem: true },
-  { code: 'closed_won', label: 'Fechado', accent: 'bg-emerald-100 text-emerald-700', surface: 'from-emerald-50 to-white border-emerald-200', description: 'Venda convertida em paciente.', isSystem: true },
-  { code: 'closed_lost', label: 'Perdido', accent: 'bg-rose-100 text-rose-700', surface: 'from-rose-50 to-white border-rose-200', description: 'Lead encerrado com motivo.', isSystem: true },
+  { code: 'new_lead', label: 'Novo Contato', accent: 'bg-slate-100 text-slate-700', surface: 'from-slate-50 to-white border-slate-200', description: 'Primeira mensagem ou cadastro. Entra sozinho.', isSystem: true },
+  { code: 'contacted', label: 'Conversa Inicial', accent: 'bg-sky-100 text-sky-700', surface: 'from-sky-50 to-white border-sky-200', description: 'A pessoa respondeu. Entra sozinho.', isSystem: true },
+  { code: 'scheduling', label: 'Agendamento', accent: 'bg-indigo-100 text-indigo-700', surface: 'from-indigo-50 to-white border-indigo-200', description: 'Recebeu link de cadastro, horários ou pedido de sinal.', isSystem: true },
+  { code: 'scheduled', label: 'Agendado', accent: 'bg-cyan-100 text-cyan-700', surface: 'from-cyan-50 to-white border-cyan-200', description: 'Avaliação ou atendimento marcado. Selos: compareceu, proposta.', isSystem: true },
+  { code: 'closed_won', label: 'Contrato Fechado', accent: 'bg-emerald-100 text-emerald-700', surface: 'from-emerald-50 to-white border-emerald-200', description: 'Contrato assinado ou proposta aceita.', isSystem: true },
+  { code: 'closed_lost', label: 'Perdido', accent: 'bg-rose-100 text-rose-700', surface: 'from-rose-50 to-white border-rose-200', description: 'Encerrado com motivo. Volta se a pessoa escrever.', isSystem: true },
 ];
 
 export const stageAppearanceMap = Object.fromEntries(defaultStages.map((stage) => [stage.code, stage])) as Record<string, StageDefinition>;
 
+/** Lista salva pela clínica: tira repetidas e garante as 6 etapas do sistema (Agendamento entra depois de Conversa Inicial). */
+export function withSystemStages<S extends { code: string }>(list: S[], make: (code: string) => S): S[] {
+  const out = list.filter((s, i) => list.findIndex((x) => x.code === s.code) === i);
+  const order = ['new_lead', 'contacted', 'scheduling', 'scheduled', 'closed_won', 'closed_lost'];
+  order.forEach((code, i) => {
+    if (out.some((s) => s.code === code)) return;
+    const prev = order.slice(0, i).reverse().find((c) => out.some((s) => s.code === c));
+    const at = prev ? out.findIndex((s) => s.code === prev) + 1 : 0;
+    out.splice(at, 0, make(code));
+  });
+  return out;
+}
+
 export function normalizeStageCode(code?: string | null) {
   if (!code) return 'new_lead';
-  if (code === 'attended' || code === 'negotiating') return 'proposal_sent';
+  // Proposta virou selo em Agendado (C1).
+  if (code === 'attended' || code === 'negotiating' || code === 'proposal_sent') return 'scheduled';
   return code;
 }
 

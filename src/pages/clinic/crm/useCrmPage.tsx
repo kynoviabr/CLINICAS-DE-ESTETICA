@@ -46,7 +46,7 @@ export function useCrmPage() {
       if (leadDrawer?.id === variables.lead.id) {
         setLeadDrawer({ ...leadDrawer, kanban_stage: variables.targetStage });
       }
-      toast({ title: 'Lead atualizado', description: `Movido para ${stageMap[variables.targetStage]?.label || variables.targetStage}.` });
+      toast({ title: 'Contato atualizado', description: `Movido para ${stageMap[variables.targetStage]?.label || variables.targetStage}.` });
     },
     onError: (error: Error) => toast({ title: 'Erro', description: error.message, variant: 'destructive' }),
   });
@@ -56,7 +56,7 @@ export function useCrmPage() {
     if (targetStage === 'scheduled' && !lead.appointment_id) {
       toast({
         title: 'Agende primeiro',
-        description: 'Confirme data, hora e profissional na Agenda antes de mover o lead para Agendado.',
+        description: 'Confirme data, hora e profissional na Agenda antes de mover o contato para Agendado.',
       });
       navigate(buildEvaluationScheduleLink(lead.id, professionalIdForUser(lead.assigned_to)));
       return;
@@ -179,7 +179,7 @@ export function useCrmPage() {
         const { data } = await supabase.from('leads').select('signup_flags').eq('id', leadDrawer.id).maybeSingle();
         if (data) setLeadDrawer((cur) => (cur && cur.id === leadDrawer.id ? { ...cur, signup_flags: data.signup_flags } : cur));
       }
-      toast({ title: 'Lead atualizado' });
+      toast({ title: 'Contato atualizado' });
     },
     onError: (error: Error) => toast({ title: 'Erro', description: error.message, variant: 'destructive' }),
   });
@@ -241,7 +241,7 @@ export function useCrmPage() {
   const bulkMoveStageMutation = useMutation({
     mutationFn: async (targetStage: StageCode) => {
       if (targetStage === 'closed_lost') {
-        throw new Error('Perda em lote exige motivo. Faça essa ação lead por lead.');
+        throw new Error('Perda em lote exige motivo. Faça essa ação contato por contato.');
       }
 
       for (const lead of selectedLeads) {
@@ -324,7 +324,7 @@ export function useCrmPage() {
     mutationFn: async () => {
       const dueLeads = selectedLeads.filter((lead) => isFollowUpDue(lead.next_action_at));
       if (dueLeads.length === 0) {
-        throw new Error('Nenhum lead selecionado possui próxima ação vencida/para agora.');
+        throw new Error('Nenhum contato selecionado possui próxima ação vencida/para agora.');
       }
 
       for (const lead of dueLeads) {

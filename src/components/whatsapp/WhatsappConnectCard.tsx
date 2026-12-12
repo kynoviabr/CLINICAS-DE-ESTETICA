@@ -66,7 +66,7 @@ export default function WhatsappConnectCard() {
             <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" />
             <div className="text-sm">
               <p className="font-medium text-emerald-900">Conectado{channel?.phone_number ? `: ${channel.phone_number}` : ''}</p>
-              <p className="text-emerald-900/80">As mensagens chegam em Conversas e na ficha do lead/paciente. Número novo vira lead no funil.</p>
+              <p className="text-emerald-900/80">As mensagens chegam em Conversas e na ficha do contato/paciente. Número novo vira contato no funil.</p>
             </div>
           </div>
         ) : (

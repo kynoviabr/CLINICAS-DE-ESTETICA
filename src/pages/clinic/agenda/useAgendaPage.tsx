@@ -283,7 +283,7 @@ export function useAgendaPage() {
       if (waitlist.lead_id) {
         await supabase
           .from('leads')
-          .update({ appointment_id: appointment.id, kanban_stage: 'scheduled' })
+          .update({ appointment_id: appointment.id })
           .eq('id', waitlist.lead_id)
           .eq('clinic_id', clinicId);
       }
@@ -337,7 +337,7 @@ export function useAgendaPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['appointment-waitlist'] });
-      toast({ title: 'Lead/paciente adicionado à lista de espera' });
+      toast({ title: 'Contato/paciente adicionado à lista de espera' });
       resetWaitlistForm();
     },
     onError: (err: Error) => {
@@ -433,12 +433,7 @@ export function useAgendaPage() {
           .eq('clinic_id', clinicId)
           .eq('id', appointment.id);
         if (appointmentError) throw appointmentError;
-
-        const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'proposal_sent' })
-          .eq('clinic_id', clinicId)
-          .eq('id', appointment.lead_id);
-        if (leadError) throw leadError;
+        // Etapa do CRM: o banco marca "Compareceu" e, ao criar a proposta, "Proposta enviada".
       }
 
       const patientId = await ensurePatientForLead(appointment.lead_id);
@@ -469,6 +464,7 @@ export function useAgendaPage() {
     : format(currentDate, "EEEE, dd 'de' MMMM", { locale: ptBR });
 
   return {
+    appointmentsLoaded: part1.appointmentsLoaded,
     clinicId,
     user,
     role,

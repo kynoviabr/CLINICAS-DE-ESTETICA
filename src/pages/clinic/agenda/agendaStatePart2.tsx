@@ -240,7 +240,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       await assertNoSchedulingConflicts({ professionalId: profId, startTime, endTime });
       const lead = appointmentType === 'evaluation' ? getSelectedLeadData(selectedLead) : null;
       if (appointmentType === 'evaluation' && !selectedPatient && !selectedLead) {
-        throw new Error('Selecione um paciente ou lead para a avaliação.');
+        throw new Error('Selecione um paciente ou contato para a avaliação.');
       }
       if (appointmentType === 'single') {
         if (!selectedPatient) throw new Error('Selecione o paciente da sessão avulsa.');
@@ -279,8 +279,9 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       if (error) throw error;
 
       if (appointmentType === 'evaluation' && selectedLead && !selectedPatient) {
+        // A etapa do CRM (Agendado) é atualizada pelo banco.
         const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'scheduled', appointment_id: insertedAppointment.id })
+          .update({ appointment_id: insertedAppointment.id })
           .eq('clinic_id', clinicId!)
           .eq('id', selectedLead);
         if (leadError) throw leadError;
@@ -333,13 +334,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       const { error } = await supabase.from('appointments').update(patch).eq('id', id);
       if (error) throw error;
 
-      if (appointment?.lead_id && status === 'completed') {
-        const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'proposal_sent' })
-          .eq('clinic_id', clinicId!)
-          .eq('id', appointment.lead_id);
-        if (leadError) throw leadError;
-      }
+      // Avaliação concluída: o banco marca o selo "Compareceu" no CRM.
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['appointments'] });
@@ -374,14 +369,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
           .eq('id', appointment.id);
         if (error) throw error;
 
-        if (appointment.lead_id && appointment.appointment_type === 'evaluation') {
-          const { error: leadError } = await supabase.from('leads')
-            .update({ kanban_stage: 'contacted' })
-            .eq('clinic_id', clinicId)
-            .eq('id', appointment.lead_id);
-          if (leadError) throw leadError;
-        }
-
+        // O CRM não volta etapa sozinho (falta/cancelamento ficam como selo no banco).
         return;
       }
 
@@ -439,7 +427,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
 
       if (appointment.lead_id && appointment.appointment_type === 'evaluation') {
         const { error: leadError } = await supabase.from('leads')
-          .update({ kanban_stage: 'scheduled', appointment_id: newAppointment.id })
+          .update({ appointment_id: newAppointment.id })
           .eq('clinic_id', clinicId)
           .eq('id', appointment.lead_id);
         if (leadError) throw leadError;
@@ -456,9 +444,11 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
   });
 
   const reassignProfessionalMutation = useMutation({
-    mutationFn: async () => {
+    // target: escolha feita agora (salva ao escolher); sem ele, usa o valor do campo.
+    mutationFn: async (target?: string) => {
       if (!clinicId || !viewAppt) return;
-      const nextProfessionalId = reassignProfessional === 'unassigned' ? null : reassignProfessional;
+      const choice = target ?? reassignProfessional;
+      const nextProfessionalId = choice === 'unassigned' ? null : choice;
       if ((viewAppt.professional_id || null) === nextProfessionalId) return;
 
       const start = getAppointmentStartDate(viewAppt);
@@ -482,12 +472,12 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
         .eq('clinic_id', clinicId);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, target) => {
       if (!viewAppt) return;
-      const nextProfessionalId = reassignProfessional === 'unassigned' ? null : reassignProfessional;
+      const choice = target ?? reassignProfessional;
+      const nextProfessionalId = choice === 'unassigned' ? null : choice;
       setViewAppt({ ...viewAppt, professional_id: nextProfessionalId });
       qc.invalidateQueries({ queryKey: ['appointments'] });
-      toast({ title: 'Profissional reatribuído!' });
     },
     onError: (error) => toast({ title: 'Não foi possível reatribuir', description: error.message, variant: 'destructive' }),
   });

@@ -22,7 +22,7 @@ export function QuickCreateLeadDialog({ ctx }: { ctx: CrmPageController }) {
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader>
           <div className="border-b px-6 py-5">
-            <DialogTitle>Novo lead</DialogTitle>
+            <DialogTitle>Novo contato</DialogTitle>
             <DialogDescription className="mt-1">
               Cadastre os dados comerciais e, quando disponível, complete as informações usadas no contrato.
             </DialogDescription>
@@ -37,7 +37,7 @@ export function QuickCreateLeadDialog({ ctx }: { ctx: CrmPageController }) {
         >
           <section className="rounded-lg border bg-card p-4">
             <div className="mb-4">
-              <h3 className="text-sm font-semibold text-foreground">Dados do lead</h3>
+              <h3 className="text-sm font-semibold text-foreground">Dados do contato</h3>
               <p className="mt-1 text-xs text-muted-foreground">Informações mínimas para iniciar o atendimento comercial.</p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -152,7 +152,7 @@ export function QuickCreateLeadDialog({ ctx }: { ctx: CrmPageController }) {
           <div className="sticky bottom-0 -mx-6 -mb-5 flex justify-end gap-3 border-t bg-card/95 px-6 py-4 backdrop-blur">
             <BrandButton type="button" variant="outline" onClick={() => setQuickCreateOpen(false)}>Cancelar</BrandButton>
             <BrandButton type="submit" disabled={createLeadMutation.isPending}>
-              {createLeadMutation.isPending ? 'Salvando...' : 'Salvar lead'}
+              {createLeadMutation.isPending ? 'Salvando...' : 'Salvar contato'}
             </BrandButton>
           </div>
         </form>

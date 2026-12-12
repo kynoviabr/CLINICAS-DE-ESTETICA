@@ -147,7 +147,7 @@ export default function NewSalePage() {
     return [
       ...pts.map((p) => ({ key: `p-${p.id}`, label: p.full_name, sub: p.phone ? formatPhone(p.phone) : 'Cliente', tag: 'Cliente',
         pick: () => setCustomer({ kind: 'patient', id: p.id, name: p.full_name, phone: p.phone, email: p.email }) })),
-      ...leadOnly.map((l) => ({ key: `l-${l.id}`, label: l.full_name, sub: l.phone ? formatPhone(l.phone) : 'Interessada', tag: 'Interessada',
+      ...leadOnly.map((l) => ({ key: `l-${l.id}`, label: l.full_name, sub: l.phone ? formatPhone(l.phone) : 'Contato', tag: 'Contato',
         pick: () => setCustomer({ kind: 'lead', lead: l, name: l.full_name, phone: l.phone, email: l.email }) })),
     ];
   }, [search, patients, leads]);
@@ -269,7 +269,7 @@ export default function NewSalePage() {
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <a href={whatsappLink(saved.customer.phone, text)} target="_blank" rel="noopener noreferrer"
-                className="flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#0e7a45] px-4 font-semibold text-white hover:opacity-90">
+                className="flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[hsl(var(--whatsapp))] px-4 font-semibold text-white hover:opacity-90">
                 <MessageCircle className="h-4 w-4" /> Enviar pelo WhatsApp
               </a>
               <a href={mailtoLink(saved.customer.email, `Sua proposta - ${branding.clinicName}`, text)}
@@ -309,7 +309,7 @@ export default function NewSalePage() {
                   <div>
                     <p className="font-semibold">{customer.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {customer.kind === 'lead' ? 'Interessada · vira cliente ao salvar' : 'Cliente'}{customer.phone ? ` · ${formatPhone(customer.phone)}` : ''}
+                      {customer.kind === 'lead' ? 'Contato · vira cliente ao salvar' : 'Cliente'}{customer.phone ? ` · ${formatPhone(customer.phone)}` : ''}
                     </p>
                   </div>
                   <BrandButton variant="ghost" size="sm" onClick={() => setCustomer(null)}>Trocar</BrandButton>
@@ -409,7 +409,7 @@ export default function NewSalePage() {
           </Card>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-[4.5rem] lg:self-start">
           <Card className="shadow-card">
             <CardContent className="space-y-4 p-5">
               <div>

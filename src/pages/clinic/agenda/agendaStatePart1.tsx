@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useRealtimePoll } from '@/hooks/useClinicRealtime';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -23,8 +24,17 @@ export function useAgendaStatePart1() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => {
+    // ?data=AAAA-MM-DD (vem da busca e do sino) abre a agenda nesse dia.
+    const d = new URLSearchParams(window.location.search).get('data');
+    return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date();
+  });
   const [viewMode, setViewMode] = useUrlState<ViewMode>('visao', 'month', ['month', 'week', 'day']);
+  // A busca e o sino mudam ?data= com a Agenda já aberta: acompanha a cada mudança.
+  const dataParam = searchParams.get('data');
+  useEffect(() => {
+    if (dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam)) setCurrentDate(new Date(`${dataParam}T12:00:00`));
+  }, [dataParam]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewAppt, setViewAppt] = useState<AppointmentRow | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -107,7 +117,9 @@ export function useAgendaStatePart1() {
     }
   }, [currentDate, viewMode]);
 
-  const { data: appointments = [] } = useQuery({
+  const poll = useRealtimePoll();
+  const { data: appointments = [], isSuccess: appointmentsLoaded } = useQuery({
+    refetchInterval: poll,
     queryKey: ['appointments', clinicId, rangeStart.toISOString(), rangeEnd.toISOString()],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -332,7 +344,7 @@ export function useAgendaStatePart1() {
     return new Date(start.getTime() + (appointment.duration_minutes || 60) * 60000);
   };
   const getAppointmentDisplayName = (appointment) => {
-    return (appointment.patients as { full_name?: string | null } | null)?.full_name || (appointment.leads as { full_name?: string | null } | null)?.full_name || 'Lead sem paciente';
+    return (appointment.patients as { full_name?: string | null } | null)?.full_name || (appointment.leads as { full_name?: string | null } | null)?.full_name || 'Contato sem paciente';
   };
   const getBlocksForDay = useCallback((day: Date) => {
     const dayStart = startOfDay(day).getTime();
@@ -475,6 +487,7 @@ export function useAgendaStatePart1() {
   }, [shouldOpenNewFromQuery, prefillLeadId, prefillPatientId, prefillAppointmentType, prefillTreatmentId, prefillProfessionalId, leads, patients, treatments, searchParams, setSearchParams]);
 
   return {
+    appointmentsLoaded,
     clinicId, user, role, navigate, searchParams, setSearchParams, toast, qc, currentDate, setCurrentDate,
     viewMode, setViewMode, dialogOpen, setDialogOpen, viewAppt, setViewAppt, selectedDate, setSelectedDate,
     selectedTime, setSelectedTime, appointmentType, setAppointmentType, selectedPatient, setSelectedPatient,

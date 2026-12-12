@@ -12,6 +12,10 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { DataTable } from '@/components/ui/data-table';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { paginate, sortRows } from '@/lib/table/tableState';
+import { formatBRL } from '@/lib/proposals/sale';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Search, Edit, DollarSign, Copy } from 'lucide-react';
 import type { Tables } from '@/integrations/supabase/types';
@@ -122,6 +126,9 @@ interface CostItemForm {
 
 const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1', category_ids: [], brand: '' };
 
+const COST_SORTS = ['nome', 'valor'] as const;
+type CostSort = (typeof COST_SORTS)[number];
+
 export default function CostItemsTab() {
   const { clinicId } = useBranding();
   const { role } = useUserRole();
@@ -161,6 +168,9 @@ export default function CostItemsTab() {
     },
     enabled: !!clinicId,
   });
+
+  const table = useTableUrlState<CostSort>({ sort: 'nome', dir: 'asc' }, COST_SORTS);
+  const sortedItems = sortRows(costItems, (r) => (table.sort === 'valor' ? Number(r.unit_cost) : r.name), table.dir);
 
   const saveMutation = useMutation({
     mutationFn: async (data: CostItemForm) => {
@@ -256,54 +266,33 @@ export default function CostItemsTab() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b bg-secondary/50">
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Nome</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Marca</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Tipo</th>
-                    {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Valor Unitário</th>}
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Unidade</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Categorias</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                    {isAdmin && <th className="px-4 py-3" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {costItems.map((item) => (
-                    <tr key={item.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
-                      <td className="px-4 py-3 text-sm font-medium text-foreground">{item.name}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{item.brand || '—'}</td>
-                      <td className="px-4 py-3">
-                        <Badge className={typeColors[item.type] || ''}>{typeLabels[item.type] || item.type}</Badge>
-                      </td>
-                      {isAdmin && <td className="px-4 py-3 text-sm text-foreground font-semibold">R$ {Number(item.unit_cost).toFixed(2)}</td>}
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{item.unit || '—'}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{categoryNames(item.category_ids) || 'Todas'}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant={item.status === 'active' ? 'default' : 'secondary'}
-                          className={item.status === 'active' ? 'bg-green-100 text-green-700' : ''}>
-                          {item.status === 'active' ? 'Ativo' : 'Inativo'}
-                        </Badge>
-                      </td>
-                      {isAdmin && (
-                        <td className="px-4 py-3">
-                          <div className="flex justify-end gap-1">
-                            <BrandButton variant="ghost" size="sm" onClick={() => openEdit(item)} title="Editar" aria-label={`Editar ${item.name}`}>
-                              <Edit className="w-3 h-3" />
-                            </BrandButton>
-                            <BrandButton variant="ghost" size="sm" onClick={() => openDuplicate(item)} title="Duplicar (ex.: outra marca ou preço)" aria-label={`Duplicar ${item.name}`}>
-                              <Copy className="w-3 h-3" />
-                            </BrandButton>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Insumos cadastrados"
+              empty={{ title: "Nenhum insumo" }}
+              columns={[
+                { key: 'nome', header: 'Nome', sortable: true, cell: (item: CostItem) => <span className="font-medium text-foreground">{item.name}</span> },
+                { key: 'marca', header: 'Marca', cell: (item: CostItem) => item.brand || '—' },
+                { key: 'tipo', header: 'Tipo', cell: (item: CostItem) => <Badge className={typeColors[item.type] || ''}>{typeLabels[item.type] || item.type}</Badge> },
+                ...(isAdmin ? [{ key: 'valor', header: 'Valor unitário', sortable: true, defaultDir: 'desc' as const, cell: (item: CostItem) => <span className="font-semibold">{formatBRL(Number(item.unit_cost))}</span> }] : []),
+                { key: 'unidade', header: 'Unidade', cell: (item: CostItem) => item.unit || '—' },
+                { key: 'categorias', header: 'Categorias', cell: (item: CostItem) => categoryNames(item.category_ids) || 'Todas' },
+                { key: 'status', header: 'Status', cell: (item: CostItem) => (
+                  <Badge variant={item.status === 'active' ? 'default' : 'secondary'}>{item.status === 'active' ? 'Ativo' : 'Inativo'}</Badge>
+                ) },
+              ]}
+              rows={paginate(sortedItems, table.page)}
+              rowKey={(item) => item.id}
+              total={sortedItems.length}
+              page={table.page}
+              onPage={table.setPage}
+              sort={table.sort}
+              dir={table.dir}
+              onSort={(k, d) => table.toggleSort(k as CostSort, d)}
+              actions={isAdmin ? [
+                { label: 'Editar', icon: <Edit className="h-4 w-4" />, onSelect: (item) => openEdit(item) },
+                { label: 'Duplicar (outra marca ou preço)', icon: <Copy className="h-4 w-4" />, onSelect: (item) => openDuplicate(item) },
+              ] : undefined}
+            />
           )}
         </CardContent>
       </Card>

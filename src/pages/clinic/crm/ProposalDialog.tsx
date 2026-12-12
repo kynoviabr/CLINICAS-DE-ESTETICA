@@ -47,7 +47,7 @@ export function ProposalDialog({ ctx }: { ctx: CrmPageController }) {
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label>Lead / paciente</Label>
+              <Label>Contato / paciente</Label>
               <Input value={proposalLead?.full_name || leadDrawer?.full_name || ''} disabled />
             </div>
             <div className="space-y-2">

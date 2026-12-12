@@ -76,7 +76,7 @@ export function MonthCashPanel({ clinicId, month, received, showExpenses }: {
               <CardTitle className="flex items-center gap-2 text-base">
                 <ArrowUpRight className="h-4 w-4 text-emerald-600" aria-hidden /> Receitas do mês
               </CardTitle>
-              <Link to={`/clinic/financeiro/recebimentos?mes=${month}`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver recebimentos</Link>
+              <Link to={`/clinic/financeiro?aba=formas&mes=${month}`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver recebimentos</Link>
             </div>
             <p className="font-heading text-xl font-semibold">{formatBRL(income)}</p>
             <p className="text-xs text-muted-foreground">Parcelas recebidas, por forma de pagamento</p>
@@ -95,7 +95,7 @@ export function MonthCashPanel({ clinicId, month, received, showExpenses }: {
                 <CardTitle className="flex items-center gap-2 text-base">
                   <ArrowDownRight className="h-4 w-4 text-destructive" aria-hidden /> Despesas do mês
                 </CardTitle>
-                <Link to={`/clinic/despesas?mes=${month}`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver despesas</Link>
+                <Link to={`/clinic/financeiro?aba=a-pagar&mes=${month}`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Ver despesas</Link>
               </div>
               <p className="font-heading text-xl font-semibold">{formatBRL(spent)}</p>
               <p className="text-xs text-muted-foreground">

@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { alertText, alertsTotal, sortAlerts, type ClinicAlert } from '@/lib/ux/alerts';
 import { Bell } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,11 +24,27 @@ interface Notification {
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const { clinicId } = useUserRole();
+  const { clinicId, role } = useUserRole();
+  const navigate = useNavigate();
+  const isStaff = !!role && role !== 'patient';
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
 
   const unreadCount = notifications.filter(n => !n.read_at).length;
+
+  // Avisos calculados na hora pelo banco (somem quando a pendência é resolvida).
+  const { data: alerts = [] } = useQuery({
+    queryKey: ['clinic-alerts', clinicId],
+    enabled: !!user && !!clinicId && isStaff,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('clinic_alerts');
+      if (error) throw error;
+      return sortAlerts((data ?? []) as ClinicAlert[]);
+    },
+  });
+  const badgeCount = alertsTotal(alerts) + unreadCount;
 
   useEffect(() => {
     if (!user || !clinicId) return;
@@ -45,7 +64,7 @@ export default function NotificationBell() {
     fetchNotifications();
 
     const channel = supabase
-      .channel('notifications-realtime')
+      .channel(`notifications-realtime-${clinicId}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {
@@ -94,18 +113,22 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+        <button
+          type="button"
+          aria-label={badgeCount > 0 ? `Avisos: ${badgeCount} pendentes` : 'Avisos'}
+          className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+        >
           <Bell className="w-5 h-5" />
-          {unreadCount > 0 && (
+          {badgeCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
-              {unreadCount > 9 ? '9+' : unreadCount}
+              {badgeCount > 9 ? '9+' : badgeCount}
             </span>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <h3 className="font-semibold text-sm text-foreground">Notificações</h3>
+          <h3 className="font-semibold text-sm text-foreground">Avisos</h3>
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
@@ -115,11 +138,32 @@ export default function NotificationBell() {
             </button>
           )}
         </div>
-        <ScrollArea className="max-h-80">
+        <ScrollArea className="max-h-96">
+          {isStaff && alerts.length > 0 && (
+            <ul className="border-b">
+              {alerts.map((a) => (
+                <li key={a.code}>
+                  <button
+                    type="button"
+                    onClick={() => { setOpen(false); navigate(a.url); }}
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-foreground hover:bg-secondary/50"
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+                    <span className="flex-1">{alertText(a)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {isStaff && notifications.length > 0 && (
+            <p className="px-4 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Mensagens</p>
+          )}
           {notifications.length === 0 ? (
-            <div className="p-6 text-center text-muted-foreground text-sm">
-              Nenhuma notificação
-            </div>
+            alerts.length === 0 ? (
+              <div className="p-6 text-center text-muted-foreground text-sm">
+                Tudo em dia. Nenhum aviso agora.
+              </div>
+            ) : null
           ) : (
             notifications.map(n => (
               <button

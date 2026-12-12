@@ -17,7 +17,15 @@ import {
   ContractPaymentConfigurator
 } from '@/components/contracts/ContractPaymentConfigurator';
 import { buildPaymentPresetSummary, parseProposalNotesPayload } from '@/lib/proposals/paymentPreset';
-import { useProposalsPage } from './proposals/useProposalsPage';
+import { useProposalsPage, type ProposalWithPatient } from './proposals/useProposalsPage';
+import { DataTable } from '@/components/ui/data-table';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { useTableUrlState } from '@/hooks/useTableUrlState';
+import { clampPage, paginate, sortRows } from '@/lib/table/tableState';
+import { statusLabel } from '@/lib/ux/statusLabels';
+import { formatBRL } from '@/lib/proposals/sale';
+
+type ProposalSort = 'numero' | 'paciente' | 'data' | 'valor' | 'status';
 import { SendProposalDialog } from './proposals/SendProposalDialog';
 import { DocumentOutputButtons } from '@/components/documents/DocumentOutputButtons';
 import { InPersonSignDialog } from '@/components/signing/InPersonSignDialog';
@@ -116,6 +124,15 @@ export default function ProposalsPage() {
     proposalPaymentValidation,
     canSaveProposal,
   } = useProposalsPage();
+  const table = useTableUrlState<ProposalSort>({ sort: 'data', dir: 'desc' }, ['numero', 'paciente', 'data', 'valor', 'status']);
+  const sortedProposals = sortRows(visibleProposals, (p) => {
+    if (table.sort === 'numero') return p.proposal_number;
+    if (table.sort === 'paciente') return p.patients?.full_name ?? null;
+    if (table.sort === 'valor') return Number(p.final_amount);
+    if (table.sort === 'status') return statusLabel('proposal', p.status).label;
+    return p.created_at;
+  }, table.dir);
+  const proposalsPage = clampPage(String(table.page), sortedProposals.length);
 
   return (
     <div>
@@ -136,7 +153,7 @@ export default function ProposalsPage() {
             <div>
               <p className="text-sm font-semibold text-foreground">Fluxo vindo do CRM</p>
               <p className="text-sm text-muted-foreground">
-                Lead <span className="font-medium text-foreground">{crmLead.full_name}</span> pronto para proposta comercial.
+                Contato <span className="font-medium text-foreground">{crmLead.full_name}</span> pronto para proposta comercial.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -153,7 +170,7 @@ export default function ProposalsPage() {
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  Criar proposta deste lead
+                  Criar proposta deste contato
                 </BrandButton>
               )}
             </div>
@@ -198,104 +215,49 @@ export default function ProposalsPage() {
         </BrandButton>
       </div>
 
-      {isLoading && <div className="space-y-3">{[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-muted rounded-xl animate-pulse" />)}</div>}
-
-      {!isLoading && visibleProposals.length === 0 && (
-        <div className="text-center py-16 animate-fade-in">
-          <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <h3 className="text-lg font-semibold">Nenhuma proposta encontrada</h3>
-          <p className="text-sm text-muted-foreground mb-4">Crie sua primeira proposta comercial</p>
-          <BrandButton onClick={() => { resetForm(); setDialogOpen(true); }}>
-            <Plus className="w-4 h-4" /> Nova Proposta
-          </BrandButton>
-        </div>
-      )}
-
-      {!isLoading && visibleProposals.length > 0 && (
-        <div className="bg-card rounded-xl shadow-card overflow-hidden animate-fade-in">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b bg-secondary/50">
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Nº</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Paciente</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Data</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Validade</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Valor Total</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleProposals.map((p) => {
-                  const sm = statusMap[p.status] || { label: p.status, badge: 'default' as BadgeStatus };
-                  return (
-                    <tr key={p.id} className="border-b last:border-0 hover:bg-secondary/30 transition-colors">
-                      <td className="px-4 py-3 text-sm font-medium">
-                        <button
-                          type="button"
-                          onClick={() => openView(p)}
-                          className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          title={`Abrir proposta ${p.proposal_number}`}
-                        >
-                          {p.proposal_number}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-foreground">{p.patients?.full_name}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(p.created_at), 'dd/MM/yyyy', { locale: ptBR })}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{p.valid_until ? format(new Date(p.valid_until + 'T12:00'), 'dd/MM/yyyy', { locale: ptBR }) : '—'}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-foreground text-right">R$ {Number(p.final_amount).toFixed(2)}</td>
-                      <td className="px-4 py-3"><BrandBadge status={sm.badge}>{sm.label}</BrandBadge></td>
-                      <td className="px-4 py-3">
-                        <div className="flex gap-1">
-                          <BrandButton variant="ghost" size="sm" onClick={() => openView(p)} title="Ver"><Eye className="w-3.5 h-3.5" /></BrandButton>
-                          <BrandButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleSendWhatsApp(p)}
-                            disabled={sendingWhatsAppId === p.id}
-                            title="Converter em PDF e Enviar por WhatsApp"
-                            className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
-                          >
-                            {sendingWhatsAppId === p.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <MessageCircle className="w-3.5 h-3.5" />
-                            )}
-                          </BrandButton>
-                          {p.status !== 'accepted' && (p.status as string) !== 'converted' && (
-                            <BrandButton variant="ghost" size="sm" onClick={() => openEdit(p)} title="Editar"><Pencil className="w-3.5 h-3.5" /></BrandButton>
-                          )}
-                          {(p.status === 'draft' || p.status === 'sent') && (
-                            <BrandButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => statusMutation.mutate({ id: p.id, status: 'accepted' })}
-                              title="Aprovar"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </BrandButton>
-                          )}
-                          {p.status === 'accepted' && (
-                            <BrandButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => goEmitContract(p)}
-                              title="Emitir contrato"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                            </BrandButton>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      <DataTable<ProposalWithPatient>
+        caption="Propostas"
+        loading={isLoading}
+        rows={paginate(sortedProposals, proposalsPage)}
+        rowKey={(p) => p.id}
+        total={sortedProposals.length}
+        page={proposalsPage}
+        onPage={table.setPage}
+        sort={table.sort}
+        dir={table.dir}
+        onSort={(k, d) => table.toggleSort(k as ProposalSort, d)}
+        onRowClick={(p) => openView(p)}
+        empty={{
+          title: search || filterStatus !== 'all' || quickFilter !== 'all' || dateStart || dateEnd ? 'Nenhuma proposta com esses filtros' : 'Nenhuma proposta ainda',
+          description: 'Crie a primeira proposta comercial.',
+          action: <BrandButton onClick={() => { resetForm(); setDialogOpen(true); }}><Plus className="w-4 h-4" /> Nova proposta</BrandButton>,
+        }}
+        actions={[
+          { label: 'Ver', icon: <Eye className="w-4 h-4" />, onSelect: (p) => openView(p) },
+          { label: 'Enviar por WhatsApp', icon: <MessageCircle className="w-4 h-4" />, onSelect: (p) => handleSendWhatsApp(p), hidden: (p) => sendingWhatsAppId === p.id },
+          { label: 'Editar', icon: <Pencil className="w-4 h-4" />, onSelect: (p) => openEdit(p), hidden: (p) => p.status === 'accepted' || (p.status as string) === 'converted' },
+          { label: 'Aprovar', icon: <Check className="w-4 h-4" />, onSelect: (p) => statusMutation.mutate({ id: p.id, status: 'accepted' }), hidden: (p) => !(p.status === 'draft' || p.status === 'sent') },
+          { label: 'Emitir contrato', icon: <FileText className="w-4 h-4" />, onSelect: (p) => goEmitContract(p), hidden: (p) => p.status !== 'accepted' },
+        ]}
+        columns={[
+          { key: 'numero', header: 'Nº', sortable: true, defaultDir: 'desc', cell: (p) => <span className="font-semibold text-primary">{p.proposal_number}</span> },
+          { key: 'paciente', header: 'Paciente', sortable: true, cell: (p) => <span className="text-foreground">{p.patients?.full_name ?? '—'}</span> },
+          { key: 'data', header: 'Data', sortable: true, defaultDir: 'desc', cell: (p) => <span className="text-muted-foreground">{format(new Date(p.created_at), 'dd/MM/yyyy', { locale: ptBR })}</span> },
+          { key: 'validade', header: 'Validade', cell: (p) => <span className="text-muted-foreground">{p.valid_until ? format(new Date(p.valid_until + 'T12:00'), 'dd/MM/yyyy', { locale: ptBR }) : '—'}</span> },
+          { key: 'valor', header: 'Valor total', sortable: true, defaultDir: 'desc', className: 'text-right', cell: (p) => <span className="font-semibold text-foreground">{formatBRL(Number(p.final_amount))}</span> },
+          { key: 'status', header: 'Status', sortable: true, cell: (p) => <StatusBadge domain="proposal" status={p.status} /> },
+        ]}
+        mobileCard={(p) => (
+          <div className="space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-sm text-foreground">{p.patients?.full_name ?? '—'}</p>
+              <StatusBadge domain="proposal" status={p.status} />
+            </div>
+            <p className="text-xs text-muted-foreground">Nº {p.proposal_number} · {format(new Date(p.created_at), 'dd/MM/yyyy', { locale: ptBR })}</p>
+            <p className="text-sm font-semibold text-foreground">{formatBRL(Number(p.final_amount))}</p>
           </div>
-        </div>
-      )}
+        )}
+      />
 
       {/* Create/Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
