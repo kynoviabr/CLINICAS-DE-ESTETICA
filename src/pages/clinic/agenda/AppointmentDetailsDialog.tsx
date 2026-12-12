@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
+import { cn } from '@/lib/utils';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandBadge } from '@/components/ui/brand-badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Check, X, AlertTriangle, ClipboardList, CalendarCheck2, Pencil, MessageCircle, NotebookPen, CalendarClock, MoreHorizontal, UserX } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Check, X, AlertTriangle, ClipboardList, CalendarCheck2, Pencil, MessageCircle, NotebookPen, CalendarClock, UserX } from 'lucide-react';
 import { ToastAction } from '@/components/ui/toast';
 import { useClinicPlan } from '@/hooks/useClinicPlan';
 import { hasModule } from '@/lib/plans';
@@ -117,16 +117,11 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
       <DialogContent className="max-w-4xl">
         {viewAppt && (
           <>
-            <DialogHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 pr-8">
+            <DialogHeader className="pr-8">
               <div className="min-w-0">
                 <DialogTitle>Agendamento</DialogTitle>
                 <p className="truncate text-sm text-muted-foreground">{getAppointmentDisplayName(viewAppt)}</p>
               </div>
-              {viewAppt.patient_id && (role === 'admin' || role === 'professional' || role === 'receptionist') && (
-                <BrandButton size="sm" variant="outline" onClick={() => { const id = viewAppt.patient_id; setViewAppt(null); navigate(`/clinic/patients/${id}?aba=chart`); }}>
-                  <NotebookPen className="h-4 w-4" /> Prontuário
-                </BrandButton>
-              )}
             </DialogHeader>
             <div className="mt-2 grid gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-4">
@@ -302,10 +297,11 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 const setStatus = (status: string) => updateStatusMutation.mutate({ id: viewAppt.id, status });
                 const sessionOk = clinical && ['scheduled', 'confirmed', 'in_progress'].includes(viewAppt.status);
 
-                // 1. Próximo passo: um botão largo que muda com o status.
+                // 1. Próximo passo: muda com o status.
                 let primary: { label: string; icon: typeof Check; onClick: () => void; disabled?: boolean } | null = null;
                 let secondary: { label: string; icon: typeof Check; onClick: () => void } | null = null;
-                if (viewAppt.status === 'scheduled') primary = { label: 'Confirmar', icon: Check, onClick: () => setStatus('confirmed'), disabled: busy };
+                // Agendado: o lembrete leva a paciente a confirmar; "Paciente confirmou" marca quando ela avisa por outro caminho.
+                if (viewAppt.status === 'scheduled') secondary = { label: 'Paciente confirmou', icon: Check, onClick: () => setStatus('confirmed') };
                 else if (viewAppt.status === 'confirmed') primary = { label: 'Iniciar atendimento', icon: Check, onClick: () => setStatus('in_progress'), disabled: busy };
                 else if (viewAppt.status === 'in_progress' && viewAppt.appointment_type === 'evaluation') {
                   primary = { label: proposalLoadingId === viewAppt.id ? 'Abrindo…' : 'Finalizar e abrir proposta', icon: CalendarCheck2, onClick: () => openProposalFromEvaluation(viewAppt, true), disabled: proposalLoadingId === viewAppt.id };
@@ -319,26 +315,34 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 } else if (viewAppt.status === 'completed' && viewAppt.patient_id) primary = { label: 'Enviar cuidados', icon: MessageCircle, onClick: () => setAftercareFor(viewAppt.id) };
 
                 const groupTitle = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-                const soft = 'h-9 w-full justify-start';
+                const btn = 'h-9 whitespace-nowrap';
+                const canChart = !!viewAppt.patient_id && (role === 'admin' || role === 'professional' || role === 'receptionist');
+                const reminder = (filled: boolean) => (
+                  <BrandButton size="sm" variant={filled ? 'primary' : 'outline'} className={btn} onClick={handleSendReminder} disabled={reminderLoading}>
+                    <MessageCircle className={cn('h-4 w-4', !filled && 'text-[hsl(var(--whatsapp))]')} /> {reminderLoading ? 'Gerando link…' : 'Lembrete no WhatsApp'}
+                  </BrandButton>
+                );
+                const reminderFirst = viewAppt.status === 'scheduled';
 
                 return (
                   <>
-                    {(primary || sessionOk) && (
+                    {(primary || secondary || sessionOk || reminderFirst) && (
                       <section className="space-y-2">
                         <h3 className={groupTitle}>Próximo passo</h3>
-                        {primary && (
-                          <BrandButton className="h-10 w-full" onClick={primary.onClick} disabled={primary.disabled}>
-                            <primary.icon className="h-4 w-4" /> {primary.label}
-                          </BrandButton>
-                        )}
-                        <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="flex flex-wrap gap-2">
+                          {reminderFirst && reminder(true)}
+                          {primary && (
+                            <BrandButton size="sm" className={btn} onClick={primary.onClick} disabled={primary.disabled}>
+                              <primary.icon className="h-4 w-4" /> {primary.label}
+                            </BrandButton>
+                          )}
                           {secondary && (
-                            <BrandButton size="sm" variant="outline" className={soft} onClick={secondary.onClick}>
+                            <BrandButton size="sm" variant="outline" className={btn} onClick={secondary.onClick} disabled={busy}>
                               <secondary.icon className="h-4 w-4" /> {secondary.label}
                             </BrandButton>
                           )}
                           {sessionOk && (
-                            <BrandButton size="sm" variant="outline" className={soft} onClick={() => { setViewAppt(null); navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`); }}>
+                            <BrandButton size="sm" variant="outline" className={btn} onClick={() => { setViewAppt(null); navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`); }}>
                               <ClipboardList className="h-4 w-4" /> Abrir sessão
                             </BrandButton>
                           )}
@@ -346,22 +350,27 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                       </section>
                     )}
 
-                    {open && (
+                    {(canChart || open) && (
                       <section className="space-y-2">
-                        <h3 className={groupTitle}>Falar com {viewAppt.patient_id ? 'a paciente' : 'o contato'}</h3>
-                        <div className="grid gap-2 sm:grid-cols-2 [&>button]:h-9 [&>button]:w-full [&>button]:justify-start">
-                          <BrandButton size="sm" variant="outline" className={soft} onClick={handleSendReminder} disabled={reminderLoading}>
-                            <MessageCircle className="h-4 w-4 text-[hsl(var(--whatsapp))]" /> {reminderLoading ? 'Gerando link…' : 'Lembrete no WhatsApp'}
-                          </BrandButton>
-                          <LeadAnamneseButton
-                            key={viewAppt.id}
-                            leadId={viewAppt.lead_id}
-                            patientId={viewAppt.patient_id}
-                            signupCompletedAt={(viewAppt.leads as { signup_completed_at?: string | null } | null)?.signup_completed_at}
-                            clinicName={clinicName || undefined}
-                            treatmentId={viewAppt.treatment_id}
-                            onPatient={(patientId) => setViewAppt({ ...viewAppt, patient_id: patientId })}
-                          />
+                        <h3 className={groupTitle}>{viewAppt.patient_id ? 'Paciente' : 'Contato'}</h3>
+                        <div className="flex flex-wrap gap-2 [&>button]:h-9 [&>button]:whitespace-nowrap">
+                          {canChart && (
+                            <BrandButton size="sm" variant="outline" className={btn} onClick={() => { const id = viewAppt.patient_id; setViewAppt(null); navigate(`/clinic/patients/${id}?aba=chart`); }}>
+                              <NotebookPen className="h-4 w-4" /> Prontuário
+                            </BrandButton>
+                          )}
+                          {open && !reminderFirst && reminder(false)}
+                          {open && (
+                            <LeadAnamneseButton
+                              key={viewAppt.id}
+                              leadId={viewAppt.lead_id}
+                              patientId={viewAppt.patient_id}
+                              signupCompletedAt={(viewAppt.leads as { signup_completed_at?: string | null } | null)?.signup_completed_at}
+                              clinicName={clinicName || undefined}
+                              treatmentId={viewAppt.treatment_id}
+                              onPatient={(patientId) => setViewAppt({ ...viewAppt, patient_id: patientId })}
+                            />
+                          )}
                         </div>
                       </section>
                     )}
@@ -401,36 +410,29 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                           </div>
                         )}
                         {open && (
-                          <div className="flex gap-2">
-                            <div className="grid flex-1 gap-2 sm:grid-cols-2">
-                              {canEdit && (
-                                <BrandButton size="sm" variant="outline" className={soft} onClick={() => setEditOpen(true)}>
-                                  <Pencil className="h-4 w-4" /> Editar
-                                </BrandButton>
-                              )}
-                              <BrandButton size="sm" variant="outline" className={soft} onClick={() => openExceptionModal('reschedule', viewAppt)}>
-                                <CalendarClock className="h-4 w-4" /> Remarcar
+                          <div className="flex flex-wrap gap-2">
+                            {canEdit && (
+                              <BrandButton size="sm" variant="outline" className={btn} onClick={() => setEditOpen(true)}>
+                                <Pencil className="h-4 w-4" /> Editar
                               </BrandButton>
-                            </div>
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <BrandButton size="sm" variant="outline" className="h-9 w-9 shrink-0 p-0" aria-label="Mais ações">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </BrandButton>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuItem onClick={() => openExceptionModal('no_show', viewAppt)}>
-                                  <UserX className="mr-2 h-4 w-4" /> Registrar falta
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openExceptionModal('cancel', viewAppt)} className="text-destructive focus:text-destructive">
-                                  <X className="mr-2 h-4 w-4" /> Cancelar agendamento
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            )}
+                            <BrandButton size="sm" variant="outline" className={btn} onClick={() => openExceptionModal('reschedule', viewAppt)}>
+                              <CalendarClock className="h-4 w-4" /> Remarcar
+                            </BrandButton>
                           </div>
                         )}
                       </section>
+                    )}
+
+                    {open && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-sm">
+                        <button type="button" onClick={() => openExceptionModal('no_show', viewAppt)} className="inline-flex items-center gap-1.5 rounded px-1 py-1 text-muted-foreground hover:text-foreground">
+                          <UserX className="h-4 w-4" /> Registrar falta
+                        </button>
+                        <button type="button" onClick={() => openExceptionModal('cancel', viewAppt)} className="inline-flex items-center gap-1.5 rounded px-1 py-1 text-destructive hover:underline">
+                          <X className="h-4 w-4" /> Cancelar agendamento
+                        </button>
+                      </div>
                     )}
                   </>
                 );
