@@ -238,7 +238,7 @@ export default function KanbanStagesTab() {
     if ((usageMap[stageCode] || 0) > 0) {
       toast({
         title: 'Etapa em uso',
-        description: 'Mova os leads dessa etapa antes de removê-la.',
+        description: 'Mova os contatos dessa etapa antes de removê-la.',
         variant: 'destructive',
       });
       return;
@@ -328,7 +328,7 @@ export default function KanbanStagesTab() {
 
         <p className="text-xs text-slate-500">
           Etapa oculta não aparece no quadro: os leads dela ficam na próxima etapa em uso. As automações continuam iguais
-          (ex.: lead novo entra em "Novo Lead"; se ela estiver oculta, aparece na etapa seguinte).
+          (ex.: contato novo entra em "Novo Contato"; se ela estiver oculta, aparece na etapa seguinte).
         </p>
 
         <div className="rounded-xl border p-4 space-y-3">
@@ -340,7 +340,7 @@ export default function KanbanStagesTab() {
             />
             Juntar Fechado e Perdido numa coluna só
           </label>
-          <p className="text-xs text-slate-500">Cada card mostra a etiqueta Fechado ou Perdido. Ao soltar um lead nessa coluna, o sistema pergunta qual dos dois.</p>
+          <p className="text-xs text-slate-500">Cada card mostra a etiqueta Fechado ou Perdido. Ao soltar um contato nessa coluna, o sistema pergunta qual dos dois.</p>
           {finalColumn && (
             <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (finalDraft?.trim()) saveFinalColumn.mutate(finalDraft.trim()); }}>
               <Input className="max-w-xs" value={finalDraft ?? finalColumn} onChange={(event) => setFinalDraft(event.target.value)} placeholder="Finalizado" disabled={!canEdit} />

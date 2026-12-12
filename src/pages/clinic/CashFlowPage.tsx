@@ -28,7 +28,7 @@ const PRESETS: Record<Preset, { label: string; range: () => [string, string]; fo
 };
 
 /** Fluxo de caixa: o que entrou e saiu e o que vai entrar e sair, com saldo projetado. */
-export default function CashFlowPage() {
+export default function CashFlowPage({ embedded = false }: { embedded?: boolean }) {
   const { clinicId } = useBranding();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -61,9 +61,11 @@ export default function CashFlowPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Fluxo de caixa" description="Entradas e saídas realizadas e previstas, com saldo projetado.">
-        <Link to="/clinic/financeiro"><BrandButton variant="outline"><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton></Link>
-      </PageHeader>
+      {!embedded && (
+        <PageHeader title="Fluxo de caixa" description="Entradas e saídas realizadas e previstas, com saldo projetado.">
+          <Link to="/clinic/financeiro"><BrandButton variant="outline"><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton></Link>
+        </PageHeader>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border bg-muted/60 p-1">

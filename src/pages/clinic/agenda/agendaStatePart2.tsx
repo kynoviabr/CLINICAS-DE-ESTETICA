@@ -240,7 +240,7 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
       await assertNoSchedulingConflicts({ professionalId: profId, startTime, endTime });
       const lead = appointmentType === 'evaluation' ? getSelectedLeadData(selectedLead) : null;
       if (appointmentType === 'evaluation' && !selectedPatient && !selectedLead) {
-        throw new Error('Selecione um paciente ou lead para a avaliação.');
+        throw new Error('Selecione um paciente ou contato para a avaliação.');
       }
       if (appointmentType === 'single') {
         if (!selectedPatient) throw new Error('Selecione o paciente da sessão avulsa.');

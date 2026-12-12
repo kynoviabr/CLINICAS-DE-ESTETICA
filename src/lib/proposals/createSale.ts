@@ -12,7 +12,7 @@ export interface LeadForSale {
   patient_id: string | null;
 }
 
-/** Interessada vira cliente (ou é ligada à cliente que já tem o mesmo CPF). */
+/** Contato vira cliente (ou é ligada à cliente que já tem o mesmo CPF). */
 export async function ensurePatientFromLead(clinicId: string, lead: LeadForSale): Promise<string> {
   if (lead.patient_id) return lead.patient_id;
   const duplicates = (lead.cpf || lead.phone)

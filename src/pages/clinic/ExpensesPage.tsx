@@ -37,7 +37,7 @@ const todayStr = () => format(new Date(), 'yyyy-MM-dd');
 const OTHER = '__outra__';
 const toNumber = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'));
 
-export default function ExpensesPage() {
+export default function ExpensesPage({ embedded = false }: { embedded?: boolean }) {
   const { clinicId } = useUserRole();
   const { isEnabled } = useClinicFeatures();
   const { toast } = useToast();
@@ -165,7 +165,7 @@ export default function ExpensesPage() {
   if (!isEnabled('expenses')) {
     return (
       <div>
-        <PageHeader title="Despesas" />
+        <PageHeader title="Despesas" embedded={embedded} />
         <p className="text-sm text-muted-foreground">Despesas está desligado. Para usar, ligue em Configurações › Geral › Funcionalidades.</p>
       </div>
     );
@@ -173,8 +173,8 @@ export default function ExpensesPage() {
 
   return (
     <div>
-      <PageHeader title="Despesas" description="O que a clínica gastou no mês: aluguel, anúncios, contador, material...">
-        <Link to="/clinic/financeiro/dre"><BrandButton variant="outline"><FileBarChart className="w-4 h-4" /> DRE</BrandButton></Link>
+      <PageHeader title="Despesas" description="O que a clínica gastou no mês: aluguel, anúncios, contador, material..." embedded={embedded}>
+        {!embedded && <Link to="/clinic/financeiro?aba=dre"><BrandButton variant="outline"><FileBarChart className="w-4 h-4" /> DRE</BrandButton></Link>}
         <BrandButton onClick={openNew}><Plus className="w-4 h-4" /> Nova despesa</BrandButton>
       </PageHeader>
 

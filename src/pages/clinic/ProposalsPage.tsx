@@ -153,7 +153,7 @@ export default function ProposalsPage() {
             <div>
               <p className="text-sm font-semibold text-foreground">Fluxo vindo do CRM</p>
               <p className="text-sm text-muted-foreground">
-                Lead <span className="font-medium text-foreground">{crmLead.full_name}</span> pronto para proposta comercial.
+                Contato <span className="font-medium text-foreground">{crmLead.full_name}</span> pronto para proposta comercial.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -170,7 +170,7 @@ export default function ProposalsPage() {
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  Criar proposta deste lead
+                  Criar proposta deste contato
                 </BrandButton>
               )}
             </div>

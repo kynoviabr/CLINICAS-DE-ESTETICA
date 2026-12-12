@@ -98,16 +98,16 @@ export function WaitlistDialog({ ctx }: { ctx: AgendaPageController }) {
                 <Select value={waitlistTargetType} onValueChange={(value) => setWaitlistTargetType(value as WaitlistTargetType)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="lead">Lead</SelectItem>
+                    <SelectItem value="lead">Contato</SelectItem>
                     <SelectItem value="patient">Paciente</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {waitlistTargetType === 'lead' ? (
                 <div className="space-y-2">
-                  <Label>Lead *</Label>
+                  <Label>Contato *</Label>
                   <Select value={waitlistLeadId} onValueChange={setWaitlistLeadId}>
-                    <SelectTrigger><SelectValue placeholder="Selecionar lead" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Selecionar contato" /></SelectTrigger>
                     <SelectContent>
                       {leads.map((lead) => (
                         <SelectItem key={lead.id} value={lead.id}>{lead.full_name}</SelectItem>
@@ -227,7 +227,7 @@ export function WaitlistDialog({ ctx }: { ctx: AgendaPageController }) {
     
             <div className="space-y-2">
               <Label>Observações</Label>
-              <Textarea rows={2} value={waitlistNotes} onChange={(event) => setWaitlistNotes(event.target.value)} placeholder="Preferências extras do paciente/lead" />
+              <Textarea rows={2} value={waitlistNotes} onChange={(event) => setWaitlistNotes(event.target.value)} placeholder="Preferências extras do paciente/contato" />
             </div>
     
             <div className="flex justify-end gap-2">
@@ -283,7 +283,7 @@ export function WaitlistDialog({ ctx }: { ctx: AgendaPageController }) {
                   <div key={notification.id} className="rounded-xl border p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div>
                       <p className="font-medium text-foreground">
-                        {notification.appointment_waitlist?.patient_id ? 'Paciente' : 'Lead'} · {notification.appointment_waitlist?.id.slice(0, 8)}
+                        {notification.appointment_waitlist?.patient_id ? 'Paciente' : 'Contato'} · {notification.appointment_waitlist?.id.slice(0, 8)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {format(new Date(notification.matched_slot_start), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} - {format(new Date(notification.matched_slot_end), "HH:mm", { locale: ptBR })}

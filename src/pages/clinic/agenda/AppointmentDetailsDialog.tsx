@@ -138,7 +138,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 <div className="flex justify-between"><span className="text-muted-foreground">Profissional:</span><span className="font-medium">{getProfessionalLabel(viewAppt.professional_id)}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Tratamento:</span><span className="font-medium">{(viewAppt.treatments as { name?: string | null } | null)?.name || '—'}</span></div>
                 {(viewAppt.leads as { phone?: string | null } | null)?.phone && (
-                  <div className="flex justify-between"><span className="text-muted-foreground">Contato do lead:</span><span className="font-medium">{(viewAppt.leads as { phone?: string | null } | null)?.phone}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Telefone do contato:</span><span className="font-medium">{(viewAppt.leads as { phone?: string | null } | null)?.phone}</span></div>
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Horário:</span>
@@ -262,7 +262,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
 
                     {(viewAppt.leads as { notes?: string | null } | null)?.notes && (
                       <div className="rounded-lg border border-muted bg-muted/30 p-2.5 text-xs">
-                        <span className="font-semibold text-muted-foreground">Nota do Lead:</span>
+                        <span className="font-semibold text-muted-foreground">Nota do contato:</span>
                         <p className="mt-0.5 whitespace-pre-wrap break-words text-foreground/90 font-normal leading-relaxed">
                           {(viewAppt.leads as { notes?: string | null } | null)?.notes}
                         </p>

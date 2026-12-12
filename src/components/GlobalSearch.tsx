@@ -13,7 +13,7 @@ type Hit = { kind: string; id: string; title: string; subtitle: string; url: str
 
 const KIND_LABEL: Record<string, { label: string; icon: LucideIcon }> = {
   patient: { label: 'Pacientes', icon: UserRound },
-  lead: { label: 'Leads', icon: KanbanSquare },
+  lead: { label: 'Contatos', icon: KanbanSquare },
   appointment: { label: 'Agendamentos de hoje e amanhã', icon: CalendarDays },
 };
 
@@ -73,7 +73,7 @@ export default function GlobalSearch({ pages, canCreate, trigger, hotkey = false
     canCreate.appointment && { to: '/clinic/appointments?openNew=1', label: 'Novo agendamento', icon: CalendarPlus },
     canCreate.patient && { to: '/clinic/patients?openNew=1', label: 'Novo paciente', icon: UserPlus },
     canCreate.proposal && { to: '/clinic/proposals?openNew=1', label: 'Nova proposta', icon: FileText },
-    canCreate.lead && { to: '/clinic/crm?openNew=1', label: 'Novo lead', icon: UserRoundPlus },
+    canCreate.lead && { to: '/clinic/crm?openNew=1', label: 'Novo contato', icon: UserRoundPlus },
   ].filter(Boolean) as SearchPage[];
 
   const go = (to: string) => { setOpen(false); navigate(to); };
@@ -90,7 +90,7 @@ export default function GlobalSearch({ pages, canCreate, trigger, hotkey = false
               <Command.Input
                 value={q}
                 onValueChange={setQ}
-                placeholder="Buscar paciente, lead, página…"
+                placeholder="Buscar paciente, contato, página…"
                 className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>

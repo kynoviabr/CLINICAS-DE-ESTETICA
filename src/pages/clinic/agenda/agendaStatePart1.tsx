@@ -111,7 +111,7 @@ export function useAgendaStatePart1() {
     }
   }, [currentDate, viewMode]);
 
-  const { data: appointments = [] } = useQuery({
+  const { data: appointments = [], isSuccess: appointmentsLoaded } = useQuery({
     queryKey: ['appointments', clinicId, rangeStart.toISOString(), rangeEnd.toISOString()],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -336,7 +336,7 @@ export function useAgendaStatePart1() {
     return new Date(start.getTime() + (appointment.duration_minutes || 60) * 60000);
   };
   const getAppointmentDisplayName = (appointment) => {
-    return (appointment.patients as { full_name?: string | null } | null)?.full_name || (appointment.leads as { full_name?: string | null } | null)?.full_name || 'Lead sem paciente';
+    return (appointment.patients as { full_name?: string | null } | null)?.full_name || (appointment.leads as { full_name?: string | null } | null)?.full_name || 'Contato sem paciente';
   };
   const getBlocksForDay = useCallback((day: Date) => {
     const dayStart = startOfDay(day).getTime();
@@ -479,6 +479,7 @@ export function useAgendaStatePart1() {
   }, [shouldOpenNewFromQuery, prefillLeadId, prefillPatientId, prefillAppointmentType, prefillTreatmentId, prefillProfessionalId, leads, patients, treatments, searchParams, setSearchParams]);
 
   return {
+    appointmentsLoaded,
     clinicId, user, role, navigate, searchParams, setSearchParams, toast, qc, currentDate, setCurrentDate,
     viewMode, setViewMode, dialogOpen, setDialogOpen, viewAppt, setViewAppt, selectedDate, setSelectedDate,
     selectedTime, setSelectedTime, appointmentType, setAppointmentType, selectedPatient, setSelectedPatient,

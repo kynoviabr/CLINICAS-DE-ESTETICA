@@ -274,13 +274,13 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         requestPayload = stripUnsupportedLeadFields(requestPayload, missingColumn);
       }
 
-      throw new Error('Não foi possível criar o lead com a estrutura atual do banco.');
+      throw new Error('Não foi possível criar o contato com a estrutura atual do banco.');
     },
     onSuccess: (lead) => {
       qc.invalidateQueries({ queryKey: ['crm-leads'] });
       setQuickCreateOpen(false);
       setQuickForm({ full_name: '', phone: '', cpf: '', email: '', zip_code: '', address: '', city: '', state: '', source: '', priority_level: 'medium', assigned_to: 'unassigned', treatment: 'none', notes: '' });
-      toast({ title: 'Lead criado', description: `${lead.full_name} entrou em Novo Lead.` });
+      toast({ title: 'Contato criado', description: `${lead.full_name} entrou em Novo Contato.` });
     },
     onError: (error: Error) => toast({ title: 'Erro', description: error.message, variant: 'destructive' }),
   });
@@ -288,7 +288,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
   const createProposalFromCrmMutation = useMutation({
     mutationFn: async () => {
       if (!clinicId || !proposalLead || !proposalPatientId) {
-        throw new Error('Selecione um lead válido para criar a proposta.');
+        throw new Error('Selecione um contato válido para criar a proposta.');
       }
       if (proposalItems.length === 0) {
         throw new Error('Inclua ao menos um tratamento na proposta.');
@@ -442,7 +442,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
     lostReasonNotes?: string;
   }) {
     if (['closed_won', 'closed_lost'].includes(lead.kanban_stage) && role !== 'admin' && targetStage !== lead.kanban_stage) {
-      throw new Error('Apenas admin pode reabrir lead fechado ou perdido.');
+      throw new Error('Apenas admin pode reabrir contato fechado ou perdido.');
     }
 
     let nextPatientId = lead.patient_id;
@@ -470,7 +470,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         if (proposalId) patch.proposal_id = proposalId;
       }
       if (!proposalId) {
-        throw new Error('Vincule uma proposta antes de fechar o lead.');
+        throw new Error('Vincule uma proposta antes de fechar o contato.');
       }
       nextPatientId = await ensurePatientForLead(lead);
       patch.patient_id = nextPatientId;

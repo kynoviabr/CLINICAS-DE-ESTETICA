@@ -25,7 +25,6 @@ export const NAV_SECTION_OF: Record<string, NavSection> = {
   '/clinic/contracts': 'vendas',
   '/clinic/metas/acompanhamento': 'vendas',
   '/clinic/financeiro': 'gestao',
-  '/clinic/despesas': 'gestao',
   '/clinic/estoque': 'gestao',
   '/clinic/reports': 'gestao',
   '/clinic/automacoes': 'sistema',

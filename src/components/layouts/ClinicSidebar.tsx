@@ -7,7 +7,7 @@ import { WHATS_NEW_ROUTES } from '@/lib/ux/whatsNew';
 import {
   LayoutDashboard, Users, FileText, ClipboardList,
   CalendarDays, Activity, Camera, MessageSquare, Settings, LogOut,
-  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, Receipt, MessageCircle, Bot, HeartHandshake, Sun, ChevronDown, Search } from 'lucide-react';
+  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, MessageCircle, Bot, HeartHandshake, Sun, ChevronDown, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBranding } from '@/contexts/BrandingContext';
@@ -40,7 +40,6 @@ const navItems: NavItem[] = [
   { to: '/clinic/proposals', icon: FileText, label: 'Propostas', roles: ['admin', 'receptionist', 'sales'], permissionKey: 'proposals.view' },
   { to: '/clinic/contracts', icon: FileSignature, label: 'Contratos', roles: ['admin', 'receptionist', 'sales'], permissionKey: 'contracts.view' },
   { to: '/clinic/financeiro', icon: Landmark, label: 'Financeiro', roles: ['admin', 'receptionist', 'sales'], permissionKey: 'finance_contracts.view' },
-  { to: '/clinic/despesas', icon: Receipt, label: 'Despesas', roles: ['admin', 'receptionist'], permissionKey: 'finance_contracts.view' },
   { to: '/clinic/estoque', icon: Package, label: 'Estoque', roles: ['admin', 'receptionist', 'professional'], permissionKey: 'stock.view' },
   { to: '/clinic/metas/acompanhamento', icon: Goal, label: 'Metas', roles: ['admin', 'receptionist', 'sales', 'professional'], permissionKey: 'goals.view' },
   { to: '/clinic/treatments', icon: Stethoscope, label: 'Tratamentos', roles: ['admin', 'receptionist', 'professional', 'sales'], permissionKey: 'treatments.view' },
@@ -77,7 +76,6 @@ export default function ClinicSidebar() {
     // Funcionalidades que a clínica pode desligar em Configurações.
     if (item.to === '/clinic/financeiro' && !isEnabled('finance')) return false;
     if (item.to === '/clinic/estoque' && !isEnabled('stock')) return false;
-    if (item.to === '/clinic/despesas' && !isEnabled('expenses')) return false;
     if (item.to === '/clinic/automacoes' && !isEnabled('automations')) return false;
     if (accessLoading) return false;
     return has(item.permissionKey);

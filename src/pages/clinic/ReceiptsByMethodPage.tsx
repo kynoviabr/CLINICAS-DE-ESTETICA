@@ -28,7 +28,7 @@ type PaidDetail = {
 };
 
 /** Financeiro › Recebimentos por forma: quanto entrou em Pix, cartão, dinheiro, boleto... */
-export default function ReceiptsByMethodPage() {
+export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { clinicId } = useUserRole();
@@ -115,8 +115,8 @@ export default function ReceiptsByMethodPage() {
 
   return (
     <div>
-      <PageHeader title="Recebimentos por forma" description="Quanto entrou no Pix, no cartão, em dinheiro e no boleto.">
-        <BrandButton variant="ghost" onClick={() => navigate('/clinic/financeiro')}><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton>
+      <PageHeader title="Recebimentos por forma" description="Quanto entrou no Pix, no cartão, em dinheiro e no boleto." embedded={embedded}>
+        {!embedded && <BrandButton variant="ghost" onClick={() => navigate('/clinic/financeiro')}><ArrowLeft className="h-4 w-4" /> Financeiro</BrandButton>}
         <BrandButton variant="outline" onClick={() => doExport('xlsx')} disabled={!data || !!exporting}>
           <FileSpreadsheet className="h-4 w-4" /> {exporting === 'xlsx' ? 'Gerando…' : 'Excel'}
         </BrandButton>
