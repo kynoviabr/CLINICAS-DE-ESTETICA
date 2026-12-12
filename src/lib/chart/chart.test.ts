@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanProcedures, expiredMessage, expiryExpired, expiryValid, maskExpiry, procedureLine, chartError } from './chart';
+import { cleanProcedures, expiredMessage, expiryExpired, expiryValid, maskExpiry, procedureLine, chartError, maskQuantity, parseQuantity, quantityToText } from './chart';
 
 describe('prontuário', () => {
   it('máscara da validade', () => {
@@ -26,5 +26,22 @@ describe('prontuário', () => {
   it('mensagens de erro', () => {
     expect(chartError('Só o administrador pode ocultar anotações.')).toBe('Você não tem permissão para isso.');
     expect(chartError('Validade no formato MM/AAAA.')).toMatch(/06\/2027/);
+  });
+});
+
+describe('quantidade do prontuário', () => {
+  it('aceita só números e uma vírgula', () => {
+    expect(maskQuantity('abc')).toBe('');
+    expect(maskQuantity('1,')).toBe('1,');
+    expect(maskQuantity('0.5')).toBe('0,5');
+    expect(maskQuantity('1,2,3')).toBe('1,23');
+    expect(maskQuantity(',5')).toBe('0,5');
+  });
+  it('converte para número', () => {
+    expect(parseQuantity('')).toBeNull();
+    expect(parseQuantity('1,')).toBe(1);
+    expect(parseQuantity('0,5')).toBe(0.5);
+    expect(quantityToText(0.5)).toBe('0,5');
+    expect(quantityToText(Number.NaN)).toBe('');
   });
 });
