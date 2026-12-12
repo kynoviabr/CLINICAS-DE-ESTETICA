@@ -10,7 +10,7 @@ import { WHATS_NEW_ROUTES } from '@/lib/ux/whatsNew';
 import {
   LayoutDashboard, Users, FileText, ClipboardList,
   CalendarDays, Activity, Camera, MessageSquare, Settings, LogOut,
-  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, MessageCircle, Bot, HeartHandshake, Sun, ChevronDown, Search, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react';
+  Menu, X, Stethoscope, FileSignature, BarChart3, TrendingUp, Star, KanbanSquare, Landmark, Goal, Package, MessageCircle, Bot, HeartHandshake, Sun, ChevronDown, Search, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBranding } from '@/contexts/BrandingContext';
@@ -23,6 +23,7 @@ import type { MenuPermissionKey } from '@/lib/accessPermissions';
 import { BiometricToggle } from '@/components/BiometricLock';
 import { cn } from '@/lib/utils';
 import NotificationBell from '@/components/NotificationBell';
+import { roleLabelMap } from '@/hooks/useStaffDirectory';
 
 interface NavItem {
   to: string;
@@ -70,6 +71,7 @@ export default function ClinicSidebar() {
   // Estreito (só ícones): no tablet sempre; no computador quando a pessoa recolhe.
   const narrow = isTablet || collapsed;
   const userName = (user?.user_metadata?.full_name as string | undefined) || user?.email || 'Minha conta';
+  const initials = userName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
   const { clinicName, logoUrl } = useBranding();
   const { role } = useUserRole();
   const { has, loading: accessLoading } = useAccessControl();
@@ -91,6 +93,9 @@ export default function ClinicSidebar() {
   });
 
   const { top, sections } = groupNav(filteredNav);
+  // Título da tela atual na barra do topo (o item do menu mais específico que combina).
+  const pageItem = [...filteredNav].sort((a, b) => b.to.length - a.to.length).find((i) => isNavActive(location.pathname, i.to));
+  const pageTitle = pageItem ? (pageItem.to === '/clinic' && lean ? 'Meu dia' : pageItem.label) : '';
   const [closed, setClosed] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('klinova.menu.fechadas') || '[]'); } catch { return []; }
   });
@@ -229,9 +234,9 @@ export default function ClinicSidebar() {
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        {/* Logo */}
-        <div className={cn('hidden h-14 md:flex items-center border-b border-[hsl(var(--sidebar-border))] shrink-0', narrow ? 'justify-center px-2' : 'px-5')}>
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Logo e o botão de recolher, no topo do menu */}
+        <div className={cn('hidden md:flex shrink-0 border-b border-[hsl(var(--sidebar-border))]', narrow ? 'flex-col items-center gap-2 px-2 py-3' : 'h-14 items-center gap-2 pl-4 pr-2')}>
+          <div className={cn('flex min-w-0 items-center gap-2.5', !narrow && 'flex-1')}>
             {logoUrl ? (
               <img src={logoUrl} alt={clinicName} className="w-9 h-9 rounded-btn object-cover shrink-0" />
             ) : (
@@ -248,6 +253,17 @@ export default function ClinicSidebar() {
               </p>
             </div>
           </div>
+          {!isTablet && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? 'Abrir menu (Ctrl+B)' : 'Recolher menu (Ctrl+B)'}
+              aria-label={collapsed ? 'Abrir menu' : 'Recolher menu'}
+              className="shrink-0 rounded-btn p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+          )}
         </div>
 
         {/* Nav */}
@@ -275,22 +291,10 @@ export default function ClinicSidebar() {
         </nav>
 
         {/* Footer */}
-        <div className="p-2 border-t border-[hsl(var(--sidebar-border))] shrink-0">
+        <div className="p-2 border-t border-[hsl(var(--sidebar-border))] shrink-0 md:hidden">
           <div className="md:hidden">
             <BiometricToggle className="flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium text-white/70 hover:bg-white/10 hover:text-white transition-all w-[calc(100%-0.5rem)] ease-stripe" />
           </div>
-          {!isTablet && (
-            <button
-              type="button"
-              onClick={() => setCollapsed(!collapsed)}
-              title={collapsed ? 'Abrir menu (Ctrl+B)' : 'Recolher menu (Ctrl+B)'}
-              aria-label={collapsed ? 'Abrir menu' : 'Recolher menu'}
-              className={cn('hidden md:flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors w-[calc(100%-0.5rem)]', collapsed && 'justify-center px-0')}
-            >
-              {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-              {!collapsed && 'Recolher menu'}
-            </button>
-          )}
           <button
             onClick={signOut}
             className="md:hidden flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium text-white/70 hover:bg-[hsl(var(--destructive)/0.18)] hover:text-white transition-all w-[calc(100%-0.5rem)] ease-stripe"
@@ -308,6 +312,8 @@ export default function ClinicSidebar() {
           narrow ? 'left-16' : 'left-[220px]',
         )}
       >
+        <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{pageTitle}</h2>
+        <div className="ml-auto flex items-center gap-2">
         <GlobalSearch
           hotkey
           pages={searchPages}
@@ -316,21 +322,22 @@ export default function ClinicSidebar() {
             <button
               type="button"
               onClick={openSearch}
-              className="flex h-9 w-full max-w-md items-center gap-2 rounded-full border bg-card px-3.5 text-sm text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground"
+              className="flex h-9 w-44 items-center gap-2 rounded-full border bg-card px-3.5 text-sm lg:w-64 text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="flex-1 truncate text-left">Buscar paciente, contato, página…</span>
+              <span className="flex-1 truncate text-left">Buscar…</span>
               <kbd className="rounded border bg-muted px-1.5 text-[10px] font-medium">Ctrl K</kbd>
             </button>
           )}
         />
-        <div className="ml-auto flex items-center gap-1">
           <NotificationBell />
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm hover:bg-secondary" aria-label="Minha conta">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary"><UserRound className="h-4 w-4" /></span>
-              <span className="hidden max-w-[160px] truncate font-medium text-foreground lg:inline">{userName}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <DropdownMenuTrigger className="flex items-center gap-2 rounded-full py-1 pl-2 pr-1 text-sm hover:bg-secondary" aria-label="Minha conta">
+              <span className="hidden min-w-0 text-right leading-tight lg:block">
+                <span className="block max-w-[160px] truncate text-sm font-medium text-foreground">{userName}</span>
+                {role && <span className="block text-[11px] text-muted-foreground">{roleLabelMap[role] ?? 'Equipe'}</span>}
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{initials}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user?.email}</DropdownMenuLabel>

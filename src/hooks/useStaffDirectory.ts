@@ -12,7 +12,7 @@ interface StaffDirectoryItem {
   full_name: string | null;
 }
 
-const roleLabelMap: Record<string, string> = {
+export const roleLabelMap: Record<string, string> = {
   admin: 'Administrador',
   professional: 'Profissional',
   sales: 'Comercial',
