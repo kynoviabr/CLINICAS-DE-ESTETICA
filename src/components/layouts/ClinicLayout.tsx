@@ -1,3 +1,4 @@
+import { useClinicRealtime } from '@/hooks/useClinicRealtime';
 import { cn } from '@/lib/utils';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { Suspense } from 'react';
@@ -21,6 +22,7 @@ export default function ClinicLayout() {
   const navigate = useNavigate();
   const { has, loading } = useAccessControl();
   const [collapsed] = useSidebarCollapsed();
+  useClinicRealtime();
 
   useEffect(() => {
     if (loading) return;
