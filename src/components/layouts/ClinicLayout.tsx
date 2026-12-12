@@ -36,7 +36,7 @@ export default function ClinicLayout() {
   return (
     <div className="min-h-screen bg-bg-page">
       <ClinicSidebar />
-      <main className={cn('min-h-screen pt-[calc(56px+env(safe-area-inset-top))] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 md:pt-14 md:ml-16 transition-[margin] duration-200 ease-stripe motion-reduce:transition-none', !collapsed && 'lg:ml-[220px]')}>
+      <main className={cn('min-h-screen pt-[calc(56px+env(safe-area-inset-top))] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 md:pt-14 md:ml-[76px] transition-[margin] duration-200 ease-stripe motion-reduce:transition-none', !collapsed && 'lg:ml-[232px]')}>
         <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-8 lg:px-8 lg:py-8 2xl:px-10">
           <QueryErrorNotice />
           <Suspense fallback={<PageLoader />}>

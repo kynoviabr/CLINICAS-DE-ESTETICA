@@ -131,15 +131,13 @@ export default function ClinicSidebar() {
         className={cn(
           'group relative flex items-center gap-3 px-3 py-2 mx-1 rounded-btn text-[13px] font-medium transition-all duration-150 ease-stripe',
           narrow && 'md:justify-center md:px-0',
+          // Item ativo: pílula cheia na cor da marca da clínica.
           isActive
-            ? 'bg-[hsl(var(--primary)/0.22)] text-white'
+            ? 'rounded-full bg-primary text-primary-foreground shadow-md shadow-black/20'
             : 'text-white/70 hover:bg-white/5 hover:text-white'
         )}
       >
-        {isActive && (
-          <span aria-hidden="true" className="absolute right-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary" />
-        )}
-        <Icon className={cn('w-4 h-4 shrink-0', isActive && 'text-white')} />
+        <Icon className={cn('w-4 h-4 shrink-0', isActive && 'text-primary-foreground')} />
         <span className={cn('truncate', narrow && 'md:hidden')}>{label}</span>
         {hasNews(to) && <span className={cn('ml-auto h-2 w-2 shrink-0 rounded-full bg-primary', narrow && 'md:absolute md:right-2 md:top-1.5')} aria-label="Há novidades" />}
       </NavLink>
@@ -226,31 +224,28 @@ export default function ClinicSidebar() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed top-0 left-0 z-40 h-full w-[260px] flex flex-col transition-[transform,width] duration-200 ease-stripe motion-reduce:transition-none',
+          'fixed top-0 left-0 z-40 h-full md:top-3 md:left-3 md:bottom-3 md:h-auto md:rounded-2xl md:shadow-xl md:shadow-black/15 md:overflow-hidden w-[260px] flex flex-col transition-[transform,width] duration-200 ease-stripe motion-reduce:transition-none',
           narrow ? 'md:w-16' : 'md:w-[220px]',
           'pt-[calc(56px+env(safe-area-inset-top))] pb-[calc(64px+env(safe-area-inset-bottom))] md:pt-0 md:pb-0',
-          'bg-sidebar text-sidebar-foreground border-r border-[hsl(var(--sidebar-border))]',
+          'bg-sidebar text-sidebar-foreground border-r border-[hsl(var(--sidebar-border))] md:border-0',
           'md:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Logo e o botão de recolher, no topo do menu */}
-        <div className={cn('hidden md:flex shrink-0 border-b border-[hsl(var(--sidebar-border))]', narrow ? 'flex-col items-center gap-2 px-2 py-3' : 'h-14 items-center gap-2 pl-4 pr-2')}>
+        <div className={cn('hidden md:flex shrink-0', narrow ? 'flex-col items-center gap-2 px-2 pb-1 pt-4' : 'h-16 items-center gap-2 pl-4 pr-2 pt-1')}>
           <div className={cn('flex min-w-0 items-center gap-2.5', !narrow && 'flex-1')}>
             {logoUrl ? (
-              <img src={logoUrl} alt={clinicName} className="w-9 h-9 rounded-btn object-cover shrink-0" />
+              <img src={logoUrl} alt={clinicName} className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white/15" />
             ) : (
-              <div className="w-9 h-9 rounded-btn bg-primary flex items-center justify-center shrink-0 shadow-glow">
+              <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-glow">
                 <Stethoscope className="w-4.5 h-4.5 text-primary-foreground" />
               </div>
             )}
             <div className={cn('min-w-0', narrow && 'md:hidden')}>
-              <h1 className="font-heading font-semibold text-white text-[15px] leading-tight tracking-tight truncate">
+              <h1 className="font-heading font-semibold text-white text-[14px] leading-tight tracking-tight line-clamp-2" title={clinicName}>
                 {clinicName}
               </h1>
-              <p className="text-[11px] uppercase tracking-wider text-white/50 font-medium mt-0.5">
-                {planName ? `Plano ${planName}` : 'Clinic OS'}
-              </p>
             </div>
           </div>
           {!isTablet && (
@@ -309,7 +304,7 @@ export default function ClinicSidebar() {
       <header
         className={cn(
           'hidden md:flex fixed top-0 right-0 z-30 h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur transition-[left] duration-200 ease-stripe motion-reduce:transition-none lg:px-8',
-          narrow ? 'left-16' : 'left-[220px]',
+          narrow ? 'left-[76px]' : 'left-[232px]',
         )}
       >
         <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{pageTitle}</h2>
