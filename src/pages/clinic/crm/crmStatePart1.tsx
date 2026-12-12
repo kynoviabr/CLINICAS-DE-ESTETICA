@@ -1,3 +1,4 @@
+import { useRealtimePoll } from '@/hooks/useClinicRealtime';
 import { defaultValidUntil } from '@/lib/proposals/sale';
 import { useEffect, useMemo, useState } from 'react';
 import { findPatientDuplicates } from '@/lib/patients/duplicates';
@@ -77,7 +78,9 @@ export function useCrmStatePart1() {
   const [proposalViewDialog, setProposalViewDialog] = useState<LeadProposalView | null>(null);
   const prefillLeadId = searchParams.get('leadId');
 
+  const poll = useRealtimePoll();
   const { data: leads = [], isLoading } = useQuery({
+    refetchInterval: poll,
     queryKey: ['crm-leads', clinicId],
     queryFn: async () => {
       const { data, error } = await supabase.from('leads')

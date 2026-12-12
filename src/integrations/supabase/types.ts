@@ -4856,6 +4856,7 @@ export type Database = {
         Returns: Json
       }
       day_task_toggle: { Args: { p_task_key: string; p_day: string }; Returns: boolean }
+      onboarding_steps: { Args: Record<PropertyKey, never>; Returns: Json }
       whats_new: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_seen: { Args: { p_area: string }; Returns: undefined }
       access_log_page: {

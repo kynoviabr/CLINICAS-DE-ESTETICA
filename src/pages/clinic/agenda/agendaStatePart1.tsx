@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useRealtimePoll } from '@/hooks/useClinicRealtime';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -116,7 +117,9 @@ export function useAgendaStatePart1() {
     }
   }, [currentDate, viewMode]);
 
+  const poll = useRealtimePoll();
   const { data: appointments = [], isSuccess: appointmentsLoaded } = useQuery({
+    refetchInterval: poll,
     queryKey: ['appointments', clinicId, rangeStart.toISOString(), rangeEnd.toISOString()],
     queryFn: async () => {
       const { data, error } = await supabase

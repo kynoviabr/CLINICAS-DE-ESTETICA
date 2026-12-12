@@ -32,6 +32,8 @@ import { formatPhone } from '@/lib/patients/validation';
 import { buildEvaluationScheduleLink, lostReasons } from '@/lib/crm/model';
 import { errorMessage } from '@/lib/errors';
 import { OnboardingChecklist } from '@/components/home/OnboardingChecklist';
+import { FirstSteps } from '@/components/home/FirstSteps';
+import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import { readClinicSetting } from '@/lib/setup/clinicSetup';
 import {
   FUNNEL_COLUMNS, buildDayTasks, clientsToRenew, daysWithoutContact, freeSlots, funnelColumnOf, moneyInsight, type FunnelColumnKey,
@@ -56,6 +58,8 @@ const OLD_DONE_PREFIX = 'meudia-feito';
 
 export default function MeuDiaPage() {
   const { clinicId, role } = useUserRole();
+  const setupStatus = useOnboardingStatus(clinicId, role === 'admin');
+  const setupDone = !!setupStatus.data && (setupStatus.data.complete || setupStatus.data.hidden);
   const { user } = useAuth();
   const { clinicName } = useBranding();
   const { toast } = useToast();
@@ -369,6 +373,8 @@ export default function MeuDiaPage() {
       <HomeAlerts />
 
       {role === 'admin' && <OnboardingChecklist clinicId={clinicId} />}
+      {/* Depois da implantação (ou para quem não é admin): os primeiros passos de uso. */}
+      {(role !== 'admin' || setupDone) && <FirstSteps />}
 
       {/* Ordem: o dia (agenda e tarefas), interessadas, dinheiro do mês, contas a pagar. */}
       {/* Agenda e Tarefas de hoje */}
