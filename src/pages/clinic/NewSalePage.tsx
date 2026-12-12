@@ -409,7 +409,7 @@ export default function NewSalePage() {
           </Card>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-[4.5rem] lg:self-start">
           <Card className="shadow-card">
             <CardContent className="space-y-4 p-5">
               <div>

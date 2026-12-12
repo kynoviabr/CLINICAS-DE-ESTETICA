@@ -5,7 +5,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Check, X, AlertTriangle, ClipboardList, CalendarCheck2, Pencil, MessageCircle, FileText } from 'lucide-react';
+import { Check, X, AlertTriangle, ClipboardList, CalendarCheck2, Pencil, MessageCircle, NotebookPen, CalendarClock, MoreHorizontal, UserX } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ToastAction } from '@/components/ui/toast';
+import { useClinicPlan } from '@/hooks/useClinicPlan';
+import { hasModule } from '@/lib/plans';
 import { AnamneseAlertBanner } from '@/components/anamnese/AnamneseAlertBanner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -29,6 +33,8 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
   const [noteDraft, setNoteDraft] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [aftercareFor, setAftercareFor] = useState<string | null>(null);
+  const { modules } = useClinicPlan();
+  const clinical = hasModule(modules, 'clinical');
 
   const {
     navigate,
@@ -111,18 +117,29 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
       <DialogContent className="max-w-4xl">
         {viewAppt && (
           <>
-            <DialogHeader>
-              <DialogTitle>Agendamento</DialogTitle>
+            <DialogHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 pr-8">
+              <div className="min-w-0">
+                <DialogTitle>Agendamento</DialogTitle>
+                <p className="truncate text-sm text-muted-foreground">{getAppointmentDisplayName(viewAppt)}</p>
+              </div>
+              {viewAppt.patient_id && (role === 'admin' || role === 'professional' || role === 'receptionist') && (
+                <BrandButton size="sm" variant="outline" onClick={() => { const id = viewAppt.patient_id; setViewAppt(null); navigate(`/clinic/patients/${id}?aba=chart`); }}>
+                  <NotebookPen className="h-4 w-4" /> Prontuário
+                </BrandButton>
+              )}
             </DialogHeader>
             <div className="mt-2 grid gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-4">
               {(() => {
                 const p = getSelectedPatientData(viewAppt.patient_id);
-                return p ? <AnamneseAlertBanner status={p?.current_anamnese_status} expiresAt={p?.current_anamnese_expires_at} patientId={viewAppt.patient_id} patientName={(viewAppt.patients as { full_name?: string | null; dissatisfaction_flag?: boolean | null; dissatisfaction_level?: string | null; dissatisfaction_reason?: string | null } | null)?.full_name} showActions={false} /> : null;
+                const general = p ? <AnamneseAlertBanner status={p?.current_anamnese_status} expiresAt={p?.current_anamnese_expires_at} patientId={viewAppt.patient_id} patientName={(viewAppt.patients as { full_name?: string | null; dissatisfaction_flag?: boolean | null; dissatisfaction_level?: string | null; dissatisfaction_reason?: string | null } | null)?.full_name} showActions={false} /> : null;
+                const st = p?.current_anamnese_status;
+                const note = st === 'none' ? 'Também falta a anamnese geral.' : st === 'expired' ? 'A anamnese geral está vencida.' : st === 'pending' ? 'A anamnese geral está pendente.' : null;
+                // Um aviso só: o específico do tratamento já inclui a anamnese geral.
+                return viewAppt.patient_id && viewAppt.treatment_id
+                  ? <TreatmentAnamneseAlert patientId={viewAppt.patient_id} treatmentId={viewAppt.treatment_id} generalNote={note} fallback={general} />
+                  : general;
               })()}
-              {viewAppt.patient_id && viewAppt.treatment_id && (
-                <TreatmentAnamneseAlert patientId={viewAppt.patient_id} treatmentId={viewAppt.treatment_id} />
-              )}
               {(viewAppt.patients as { full_name?: string | null; dissatisfaction_flag?: boolean | null; dissatisfaction_level?: string | null; dissatisfaction_reason?: string | null } | null)?.dissatisfaction_flag && (
                 <div className="flex items-center gap-2 p-3 rounded-lg border border-destructive bg-destructive/5">
                   <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
@@ -277,145 +294,147 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
               </div>
     
             </div>
-            <div className="min-w-0 space-y-4 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-              {!isProfessional && (
-                <div className="space-y-2">
-                  <Label>Reatribuir profissional</Label>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Select value={reassignProfessional} onValueChange={setReassignProfessional}>
-                      <SelectTrigger className="sm:flex-1">
-                        <SelectValue placeholder="Selecionar profissional" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="unassigned">Sem profissional</SelectItem>
-                        {professionals.map((professional) => (
-                          <SelectItem key={professional.id} value={professional.id}>
-                            {professional.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <BrandButton
-                      type="button"
-                      variant="outline"
-                      disabled={reassignProfessionalMutation.isPending || ['completed', 'cancelled', 'no_show'].includes(viewAppt.status)}
-                      onClick={() => reassignProfessionalMutation.mutate()}
-                    >
-                      {reassignProfessionalMutation.isPending ? 'Salvando...' : 'Salvar responsável'}
-                    </BrandButton>
-                  </div>
-                  {['completed', 'cancelled', 'no_show'].includes(viewAppt.status) && (
-                    <p className="text-xs text-muted-foreground">Este status não permite reatribuição de profissional.</p>
-                  )}
-                </div>
-              )}
-    
-              <div className={`space-y-3 ${isProfessional ? '' : 'pt-4 border-t'}`}>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  Ações do agendamento
-                </div>
-                {(() => {
-                  const canAdjustAppointment = !['completed', 'cancelled', 'no_show'].includes(viewAppt.status);
-                  return (
-                <div className="flex flex-wrap gap-2">
-                {canAdjustAppointment && (
-                  <>
-                    <BrandButton
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="border-emerald-600 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30 font-medium"
-                      onClick={handleSendReminder}
-                      disabled={reminderLoading}
-                    >
-                      <MessageCircle className="w-4 h-4 mr-1 text-emerald-600 dark:text-emerald-400" />
-                      {reminderLoading ? 'Gerando link...' : 'Enviar Lembrete'}
-                    </BrandButton>
+            <div className="min-w-0 space-y-5 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+              {(() => {
+                const open = !['completed', 'cancelled', 'no_show'].includes(viewAppt.status);
+                const canEdit = (role === 'admin' || role === 'receptionist') && viewAppt.status !== 'rescheduled';
+                const busy = updateStatusMutation.isPending;
+                const setStatus = (status: string) => updateStatusMutation.mutate({ id: viewAppt.id, status });
+                const sessionOk = clinical && ['scheduled', 'confirmed', 'in_progress'].includes(viewAppt.status);
 
-                    <LeadAnamneseButton
-                      key={viewAppt.id}
-                      leadId={viewAppt.lead_id}
-                      patientId={viewAppt.patient_id}
-                      signupCompletedAt={(viewAppt.leads as { signup_completed_at?: string | null } | null)?.signup_completed_at}
-                      clinicName={clinicName || undefined}
-                      treatmentId={viewAppt.treatment_id}
-                      onPatient={(patientId) => setViewAppt({ ...viewAppt, patient_id: patientId })}
-                    />
-                  </>
-                )}
-                {viewAppt.status === 'scheduled' && (
-                  <BrandButton size="sm" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'confirmed' })}>
-                    <Check className="w-4 h-4" /> Confirmar
-                  </BrandButton>
-                )}
-                {viewAppt.status === 'confirmed' && (
-                  <BrandButton size="sm" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'in_progress' })}>
-                    <Check className="w-4 h-4" /> Iniciar atendimento
-                  </BrandButton>
-                )}
-                {viewAppt.status === 'in_progress' && viewAppt.patient_id && (
+                // 1. Próximo passo: um botão largo que muda com o status.
+                let primary: { label: string; icon: typeof Check; onClick: () => void; disabled?: boolean } | null = null;
+                let secondary: { label: string; icon: typeof Check; onClick: () => void } | null = null;
+                if (viewAppt.status === 'scheduled') primary = { label: 'Confirmar', icon: Check, onClick: () => setStatus('confirmed'), disabled: busy };
+                else if (viewAppt.status === 'confirmed') primary = { label: 'Iniciar atendimento', icon: Check, onClick: () => setStatus('in_progress'), disabled: busy };
+                else if (viewAppt.status === 'in_progress' && viewAppt.appointment_type === 'evaluation') {
+                  primary = { label: proposalLoadingId === viewAppt.id ? 'Abrindo…' : 'Finalizar e abrir proposta', icon: CalendarCheck2, onClick: () => openProposalFromEvaluation(viewAppt, true), disabled: proposalLoadingId === viewAppt.id };
+                } else if (viewAppt.status === 'in_progress' && viewAppt.patient_id) {
+                  const apptId = viewAppt.id;
+                  primary = { label: 'Concluir e enviar cuidados', icon: MessageCircle, onClick: () => updateStatusMutation.mutate({ id: apptId, status: 'completed' }, { onSuccess: () => setAftercareFor(apptId) }), disabled: busy };
+                  secondary = { label: 'Só concluir', icon: Check, onClick: () => setStatus('completed') };
+                } else if (viewAppt.status === 'in_progress') primary = { label: 'Concluir atendimento', icon: Check, onClick: () => setStatus('completed'), disabled: busy };
+                else if (viewAppt.status === 'completed' && viewAppt.appointment_type === 'evaluation') {
+                  primary = { label: proposalLoadingId === viewAppt.id ? 'Abrindo…' : 'Abrir proposta', icon: CalendarCheck2, onClick: () => openProposalFromEvaluation(viewAppt, false), disabled: proposalLoadingId === viewAppt.id };
+                } else if (viewAppt.status === 'completed' && viewAppt.patient_id) primary = { label: 'Enviar cuidados', icon: MessageCircle, onClick: () => setAftercareFor(viewAppt.id) };
+
+                const groupTitle = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
+                const soft = 'h-9 w-full justify-start';
+
+                return (
                   <>
-                    <BrandButton size="sm" onClick={() => {
-                      const apptId = viewAppt.id;
-                      updateStatusMutation.mutate({ id: apptId, status: 'completed' }, { onSuccess: () => setAftercareFor(apptId) });
-                    }}>
-                      <MessageCircle className="w-4 h-4" /> Concluir e enviar cuidados
-                    </BrandButton>
-                    <BrandButton size="sm" variant="outline" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'completed' })}>
-                      <Check className="w-4 h-4" /> Só concluir
-                    </BrandButton>
-                  </>
-                )}
-                {viewAppt.status === 'in_progress' && !viewAppt.patient_id && (
-                  <BrandButton size="sm" onClick={() => updateStatusMutation.mutate({ id: viewAppt.id, status: 'completed' })}>
-                    <Check className="w-4 h-4" /> Concluir atendimento
-                  </BrandButton>
-                )}
-                {viewAppt.status === 'completed' && viewAppt.patient_id && (
-                  <BrandButton size="sm" variant="outline" onClick={() => setAftercareFor(viewAppt.id)}>
-                    <MessageCircle className="w-4 h-4" /> Enviar cuidados
-                  </BrandButton>
-                )}
-                {viewAppt.appointment_type === 'evaluation' && viewAppt.status === 'in_progress' && (
-                  <BrandButton size="sm" onClick={() => openProposalFromEvaluation(viewAppt, true)} disabled={proposalLoadingId === viewAppt.id}>
-                    <CalendarCheck2 className="w-4 h-4" /> {proposalLoadingId === viewAppt.id ? 'Abrindo...' : 'Finalizar e abrir proposta'}
-                  </BrandButton>
-                )}
-                {viewAppt.appointment_type === 'evaluation' && viewAppt.status === 'completed' && (
-                  <BrandButton size="sm" variant="outline" onClick={() => openProposalFromEvaluation(viewAppt, false)} disabled={proposalLoadingId === viewAppt.id}>
-                    <CalendarCheck2 className="w-4 h-4" /> {proposalLoadingId === viewAppt.id ? 'Abrindo...' : 'Abrir proposta'}
-                  </BrandButton>
-                )}
-                {canAdjustAppointment && (
-                  <>
-                    {(role === 'admin' || role === 'receptionist') && viewAppt.status !== 'rescheduled' && (
-                      <BrandButton size="sm" variant="outline" onClick={() => setEditOpen(true)}>
-                        <Pencil className="w-4 h-4" /> Editar agendamento
-                      </BrandButton>
+                    {(primary || sessionOk) && (
+                      <section className="space-y-2">
+                        <h3 className={groupTitle}>Próximo passo</h3>
+                        {primary && (
+                          <BrandButton className="h-10 w-full" onClick={primary.onClick} disabled={primary.disabled}>
+                            <primary.icon className="h-4 w-4" /> {primary.label}
+                          </BrandButton>
+                        )}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {secondary && (
+                            <BrandButton size="sm" variant="outline" className={soft} onClick={secondary.onClick}>
+                              <secondary.icon className="h-4 w-4" /> {secondary.label}
+                            </BrandButton>
+                          )}
+                          {sessionOk && (
+                            <BrandButton size="sm" variant="outline" className={soft} onClick={() => { setViewAppt(null); navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`); }}>
+                              <ClipboardList className="h-4 w-4" /> Abrir sessão
+                            </BrandButton>
+                          )}
+                        </div>
+                      </section>
                     )}
-                    <BrandButton size="sm" variant="outline" onClick={() => openExceptionModal('reschedule', viewAppt)}>
-                      Remarcar agendamento
-                    </BrandButton>
-                    <BrandButton size="sm" className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => openExceptionModal('cancel', viewAppt)}>
-                      <X className="w-4 h-4" /> Cancelar agendamento
-                    </BrandButton>
-                    <BrandButton size="sm" variant="outline" onClick={() => openExceptionModal('no_show', viewAppt)}>
-                      <AlertTriangle className="w-4 h-4" /> Registrar não comparecimento
-                    </BrandButton>
+
+                    {open && (
+                      <section className="space-y-2">
+                        <h3 className={groupTitle}>Falar com {viewAppt.patient_id ? 'a paciente' : 'o contato'}</h3>
+                        <div className="grid gap-2 sm:grid-cols-2 [&>button]:h-9 [&>button]:w-full [&>button]:justify-start">
+                          <BrandButton size="sm" variant="outline" className={soft} onClick={handleSendReminder} disabled={reminderLoading}>
+                            <MessageCircle className="h-4 w-4 text-[hsl(var(--whatsapp))]" /> {reminderLoading ? 'Gerando link…' : 'Lembrete no WhatsApp'}
+                          </BrandButton>
+                          <LeadAnamneseButton
+                            key={viewAppt.id}
+                            leadId={viewAppt.lead_id}
+                            patientId={viewAppt.patient_id}
+                            signupCompletedAt={(viewAppt.leads as { signup_completed_at?: string | null } | null)?.signup_completed_at}
+                            clinicName={clinicName || undefined}
+                            treatmentId={viewAppt.treatment_id}
+                            onPatient={(patientId) => setViewAppt({ ...viewAppt, patient_id: patientId })}
+                          />
+                        </div>
+                      </section>
+                    )}
+
+                    {(open || !isProfessional) && (
+                      <section className="space-y-2">
+                        <h3 className={groupTitle}>Mudar o agendamento</h3>
+                        {!isProfessional && (
+                          <div className="space-y-1">
+                            <Label htmlFor="appt-professional" className="text-xs text-muted-foreground">Profissional</Label>
+                            <Select
+                              value={reassignProfessional}
+                              disabled={!open || reassignProfessionalMutation.isPending}
+                              onValueChange={(v) => {
+                                const before = viewAppt.professional_id || 'unassigned';
+                                setReassignProfessional(v);
+                                reassignProfessionalMutation.mutate(v, {
+                                  onSuccess: () => toast({
+                                    title: 'Responsável alterado',
+                                    action: <ToastAction altText="Desfazer" onClick={() => { setReassignProfessional(before); reassignProfessionalMutation.mutate(before); }}>Desfazer</ToastAction>,
+                                  }),
+                                  onError: () => setReassignProfessional(before),
+                                });
+                              }}
+                            >
+                              <SelectTrigger id="appt-professional" className="h-9">
+                                <SelectValue placeholder="Selecionar profissional" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="unassigned">Sem profissional</SelectItem>
+                                {professionals.map((professional) => (
+                                  <SelectItem key={professional.id} value={professional.id}>{professional.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {!open && <p className="text-xs text-muted-foreground">Este status não permite trocar a profissional.</p>}
+                          </div>
+                        )}
+                        {open && (
+                          <div className="flex gap-2">
+                            <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                              {canEdit && (
+                                <BrandButton size="sm" variant="outline" className={soft} onClick={() => setEditOpen(true)}>
+                                  <Pencil className="h-4 w-4" /> Editar
+                                </BrandButton>
+                              )}
+                              <BrandButton size="sm" variant="outline" className={soft} onClick={() => openExceptionModal('reschedule', viewAppt)}>
+                                <CalendarClock className="h-4 w-4" /> Remarcar
+                              </BrandButton>
+                            </div>
+                            <DropdownMenu modal={false}>
+                              <DropdownMenuTrigger asChild>
+                                <BrandButton size="sm" variant="outline" className="h-9 w-9 shrink-0 p-0" aria-label="Mais ações">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </BrandButton>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuItem onClick={() => openExceptionModal('no_show', viewAppt)}>
+                                  <UserX className="mr-2 h-4 w-4" /> Registrar falta
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => openExceptionModal('cancel', viewAppt)} className="text-destructive focus:text-destructive">
+                                  <X className="mr-2 h-4 w-4" /> Cancelar agendamento
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        )}
+                      </section>
+                    )}
                   </>
-                )}
-                {(viewAppt.status === 'confirmed' || viewAppt.status === 'scheduled' || viewAppt.status === 'in_progress') && (
-                  <BrandButton size="sm" variant="outline" onClick={() => {
-                    setViewAppt(null);
-                    navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`);
-                  }}>
-                    <ClipboardList className="w-4 h-4" /> Ir para Sessão
-                  </BrandButton>
-                )}
-                </div>
-                  );
-                })()}
-              </div>
+                );
+              })()}
             </div>
             </div>
           </>

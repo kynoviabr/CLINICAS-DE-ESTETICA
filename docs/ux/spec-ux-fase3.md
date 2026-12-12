@@ -93,3 +93,47 @@
 | I5 | Login de teste na homologação para testes de tela | **Criar**, só na homologação, numa clínica de teste separada e sem acesso às clínicas reais. |
 | I6 | Ordem de entrega | **Dois PRs:** (1) pontas da Fase 2 + um nome só + Financeiro em abas + abas em pílula; (2) tempo real + primeiros passos + vidro e movimento. |
 | I7 | Termo único para quem ainda não é paciente | **"Contato"** ("Novo contato", "3 contatos novos"). É neutro, combina com a etapa "Novo Contato" e serve para quem chega pelo WhatsApp. Alternativa: "Interessada", mais calorosa mas no feminino. |
+
+## 10. Ajustes pedidos depois da parte 1 (rascunho, 12/12/2026)
+
+### 10.1 Menu lateral recolhível (computador)
+- Um botão no rodapé do menu ("Recolher menu") deixa o menu estreito, só com os ícones (64 px). O nome aparece ao passar o mouse.
+- A escolha fica guardada no navegador (`klinova.menu.recolhido`); é só preferência de tela, sem dado de paciente.
+- Atalho: `Ctrl+B` (ou `⌘B`).
+- A área do conteúdo acompanha a largura, com animação de 150–200 ms (respeita "reduzir movimento").
+- No celular nada muda (já usa a barra de abas embaixo).
+
+### 10.2 Busca e sino numa barra no topo (computador)
+- Sai do menu lateral e vai para uma barra fina no topo da área de conteúdo, presa ao rolar:
+  - à esquerda, a busca larga ("Buscar paciente, contato, página…  Ctrl K");
+  - à direita, o sino e o nome/foto de quem está usando, com Sair e Configurações num menu.
+- O "Sair" sai do rodapé do menu e vai para esse menu do topo.
+- No celular, a barra do topo já tem busca e sino: continua igual.
+
+### 10.3 Busca: clicar no resultado
+- Não consegui repetir fora do sistema: em teste no navegador, o clique abre o resultado. Corrijo os dois casos em que o clique de fato "não faz nada":
+  - **agendamento** quando a Agenda já está aberta: hoje a data do endereço só é lida ao abrir a tela; passa a valer a cada clique;
+  - **contato** quando a ficha do mesmo contato já está aberta no CRM.
+- Teste automático do clique em cada tipo de resultado (paciente, contato, agendamento, página, ação).
+- Se continuar, preciso saber o que foi buscado e em qual resultado clicou.
+
+### 10.5 Janela do agendamento: Prontuário e ações reorganizadas
+- **Botão "Prontuário"** no topo da janela, ao lado do nome da paciente: abre a ficha já na aba Prontuário (`/clinic/patients/<id>?aba=chart`). Aparece só para quem pode ver o prontuário e só quando o agendamento é de paciente (contato ainda não tem prontuário).
+- **Ações em três grupos**, no lugar dos 8 botões soltos de hoje:
+  1. **Próximo passo** (um botão largo, na cor da marca), que muda com o status:
+     - agendado → "Confirmar";
+     - confirmado → "Iniciar sessão" (hoje "Ir para Sessão");
+     - realizado → "Ver sessão".
+  2. **Falar com a paciente** (linha de botões leves com ícone): "Lembrete no WhatsApp" e "Enviar anamnese".
+  3. **Mudar o agendamento** (linha de botões leves): "Editar", "Remarcar".
+  - **Menu ⋯ "Mais"** com as ações raras ou que não têm volta, separadas por uma linha: "Registrar falta" e "Cancelar agendamento" (em vermelho, com confirmação).
+- **Reatribuir profissional** vira um campo do grupo 3 que salva ao escolher (sem o botão "Salvar responsável").
+- Visual: botões com cantos e altura iguais, ícone à esquerda, rótulos curtos; grupos com títulos pequenos; sem o vermelho cheio no meio da tela.
+- O aviso "não possui anamnese cadastrada" e o de "Falta a anamnese de Injetáveis" viram um aviso só, com o botão "Enviar anamnese".
+
+### 10.4 Decisões (fechadas em 12/12/2026 pelas recomendações)
+- **L1.** Menu recolhido por padrão? **Recomendo: não**, aberto; cada pessoa recolhe se quiser.
+- **L2.** Barra do topo também em tablet (768–1024 px)? **Recomendo: sim**, com o menu já recolhido nessa largura.
+- **L3.** Entra antes da parte 2 da Fase 3? **Recomendo: sim**, num PR próprio e pequeno (menu, barra do topo, busca e janela do agendamento).
+- **L4.** "Cancelar" e "Registrar falta" no menu ⋯ em vez de botões à vista? **Recomendo: sim**, são raras e não têm volta.
+- **L5.** Profissional salva ao escolher, sem botão? **Recomendo: sim**, com aviso "Responsável alterado" e opção de desfazer.
