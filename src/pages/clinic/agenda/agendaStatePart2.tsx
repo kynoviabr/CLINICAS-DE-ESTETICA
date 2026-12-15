@@ -2,7 +2,7 @@ import { useMemo, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isSameDay, startOfDay, endOfDay } from 'date-fns';
-import { professionalColors, getWindowByType, appointmentTypeValue } from '@/lib/agenda/model';
+import { showInAgenda, professionalColors, getWindowByType, appointmentTypeValue } from '@/lib/agenda/model';
 import type { Enums, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 
 import type { AgendaStatePart1 } from './agendaStatePart1';
@@ -160,9 +160,8 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
         ? filterProfessionals.includes(a.professional_id)
         : filterProfessionals.includes('unassigned')));
     }
-    if (filterStatus !== 'all') {
-      filtered = filtered.filter((a) => a.status === filterStatus);
-    }
+    // Cancelado ou remarcado libera o horário: some da grade (aparece só pelo filtro).
+    filtered = filtered.filter((a) => showInAgenda(a.status, filterStatus));
     return filtered;
   }, [appointments, filterProfessionals, filterStatus]);
 
