@@ -19,6 +19,13 @@ export const statusConfig: Record<string, { label: string; badge: BadgeStatus; s
   in_progress: { label: 'Em andamento', badge: 'in_progress', style: 'border-l-4 border-l-info' },
 };
 
+/** Status que liberam o horário: não aparecem na grade, salvo se o filtro pedir. */
+export const FREES_SLOT = ['cancelled', 'rescheduled'];
+
+export function showInAgenda(status: string, filterStatus: string): boolean {
+  return filterStatus === 'all' ? !FREES_SLOT.includes(status) : status === filterStatus;
+}
+
 export type ViewMode = 'month' | 'week' | 'day';
 export type WaitlistWindowType = Database['public']['Enums']['waitlist_window_type'];
 export type WaitlistPriority = Database['public']['Enums']['waitlist_priority'];

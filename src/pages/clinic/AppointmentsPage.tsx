@@ -229,9 +229,9 @@ export default function AppointmentsPage() {
             </PopoverContent>
           </Popover>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="h-10 w-[170px]"><SelectValue placeholder="Todos status" /></SelectTrigger>
+            <SelectTrigger className="h-10 w-[170px]"><SelectValue placeholder="Ativos" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos status</SelectItem>
+              <SelectItem value="all">Ativos</SelectItem>
               <SelectItem value="scheduled">Agendado</SelectItem>
               <SelectItem value="confirmed">Confirmado</SelectItem>
               <SelectItem value="in_progress">Em andamento</SelectItem>
