@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '@/lib/security/sanitizeDocument';
 import { useEffect, useMemo, useState } from 'react';
 import { formatBRL } from '@/lib/proposals/sale';
 import { DataTable } from '@/components/ui/data-table';
@@ -1060,7 +1061,7 @@ export default function ContractsPage() {
             <DialogTitle>Revisão do Contrato: {previewContract?.contractNumber}</DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto bg-gray-100 p-8 rounded">
-            <div className="bg-white mx-auto shadow max-w-3xl min-h-[800px] p-10 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: previewContract?.html || '' }} />
+            <div className="bg-white mx-auto shadow max-w-3xl min-h-[800px] p-10 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewContract?.html || '') }} />
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <BrandButton variant="outline" onClick={() => setPreviewContract(null)} disabled={confirmingEmission}>Cancelar</BrandButton>
