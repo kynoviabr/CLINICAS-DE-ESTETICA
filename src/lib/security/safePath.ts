@@ -5,6 +5,6 @@
 export function safeInternalPath(raw: string | null | undefined, fallback = '/clinic'): string {
   if (!raw) return fallback;
   const v = raw.trim();
-  if (!v.startsWith('/') || v.startsWith('//') || v.includes('\\') || /[\u0000-\u001f]/.test(v)) return fallback;
+  if (!v.startsWith('/') || v.startsWith('//') || v.includes('\\') || [...v].some((c) => c.charCodeAt(0) < 32)) return fallback;
   return v;
 }
