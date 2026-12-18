@@ -46,6 +46,6 @@ EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS: other clinic cann
 END $$;
 
 RESET ROLE;
-SELECT pg_temp.assert_true((SELECT file_size_limit = 15728640 AND allowed_mime_types = ARRAY['image/*'] FROM storage.buckets WHERE id = 'patient-photos'), 'photo limits');
+SELECT pg_temp.assert_true((SELECT file_size_limit = 15728640 AND allowed_mime_types = ARRAY['image/png','image/jpeg','image/webp','image/heic','image/heif'] FROM storage.buckets WHERE id = 'patient-photos'), 'photo limits');
 
 ROLLBACK;

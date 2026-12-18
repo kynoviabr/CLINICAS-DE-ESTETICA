@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '@/lib/security/sanitizeDocument';
 import html2pdf from 'html2pdf.js';
 
 /**
@@ -11,7 +12,7 @@ export async function generateContractPDF(htmlContent: string): Promise<Blob> {
   Object.assign(holder.style, { position: 'absolute', left: '-10000px', top: '0', width: '800px' });
   const page = document.createElement('div');
   page.style.cssText = 'box-sizing:border-box;padding:8px;background:#fff;font-family:Arial,sans-serif;font-size:14px;color:#333;line-height:1.6';
-  page.innerHTML = htmlContent;
+  page.innerHTML = sanitizeDocumentHtml(htmlContent);
   holder.appendChild(page);
   document.body.appendChild(holder);
 
