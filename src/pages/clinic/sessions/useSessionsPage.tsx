@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useBranding } from '@/contexts/BrandingContext';
 import { useToast } from '@/hooks/use-toast';
+import { useSessionBalances } from '@/hooks/useSessionBalances';
 import { useAgendaProfessionals } from '@/hooks/useAgendaProfessionals';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -41,10 +42,6 @@ type BlockRow = Database['public']['Tables']['appointment_blocks']['Row'];
 type AppointmentRow = Pick<Database['public']['Tables']['appointments']['Row'], 'id' | 'patient_id' | 'treatment_id' | 'professional_id' | 'start_time' | 'status'> & {
   patients?: { full_name?: string | null } | null;
   treatments?: { name?: string | null } | null;
-};
-type ContractRow = Pick<Database['public']['Tables']['contracts']['Row'], 'id' | 'patient_id' | 'proposal_id' | 'status'>;
-type ProposalItemRow = Pick<Database['public']['Tables']['proposal_items']['Row'], 'proposal_id' | 'quantity' | 'treatment_id'> & {
-  treatments?: { name?: string | null; num_sessions?: number | null } | null;
 };
 type RenewalTaskRow = {
   id: string;
@@ -186,45 +183,8 @@ export function useSessionsPage() {
     enabled: !!clinicId,
   });
 
-  const { data: contracts = [] } = useQuery({
-    queryKey: ['session-contracts', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('id, patient_id, proposal_id, status')
-        .eq('clinic_id', clinicId!)
-        .neq('status', 'cancelled')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!clinicId,
-  });
-
-  const { data: proposalItems = [] } = useQuery({
-    queryKey: ['session-proposal-items', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('proposal_items')
-        .select('proposal_id, quantity, treatment_id, treatments(name, num_sessions)');
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!clinicId,
-  });
-
-  // Ajustes de itens feitos por revisão do contrato (adicionar/remover sessões).
-  const { data: itemAdjustments = [] } = useQuery({
-    queryKey: ['session-item-adjustments', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('contract_item_adjustments').select('contract_id, treatment_id, treatment_name, sessions_delta').eq('clinic_id', clinicId!);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!clinicId,
-  });
+  // Saldo calculado no banco (uma única regra para todas as telas).
+  const { data: balanceRows = [] } = useSessionBalances(clinicId);
 
   const { data: renewalTasks = [] } = useQuery({
     queryKey: ['sessions-renewal-tasks', clinicId],
@@ -266,13 +226,6 @@ export function useSessionsPage() {
       });
     });
 
-    const proposalItemsByProposal = new Map<string, ProposalItemRow[]>();
-    proposalItems.forEach((item: ProposalItemRow) => {
-      const current = proposalItemsByProposal.get(item.proposal_id) || [];
-      current.push(item);
-      proposalItemsByProposal.set(item.proposal_id, current);
-    });
-
     const summaryMap = new Map<string, SessionSummaryRow>();
 
     const ensureRow = (patientId: string, treatmentId: string | null, treatmentName?: string) => {
@@ -297,44 +250,37 @@ export function useSessionsPage() {
       return row;
     };
 
-    contracts.forEach((contract: ContractRow) => {
-      if (!contract.proposal_id) return;
-      const items = proposalItemsByProposal.get(contract.proposal_id) || [];
-      items.forEach((item: ProposalItemRow) => {
-        const treatmentId = item.treatment_id || null;
-        const treatmentInfo = treatmentId ? treatmentMap.get(treatmentId) : null;
-        const sessionsPerItem = Number(item.quantity || 1) * Number(treatmentInfo?.num_sessions || 1);
-        const row = ensureRow(contract.patient_id, treatmentId, treatmentInfo?.name);
-        row.contracted += sessionsPerItem;
-      });
+    balanceRows.forEach((b) => {
+      const row = ensureRow(b.patient_id, b.treatment_id, b.treatment_name);
+      row.contracted = b.contracted;
+      row.performed = b.performed;
+      row.balance = b.balance;
+      row.lastPerformedAt = b.last_performed_at;
     });
 
-    const contractPatient = new Map(contracts.map((c: ContractRow) => [c.id, c.patient_id] as [string, string]));
-    itemAdjustments.forEach((adj) => {
-      const patientId = contractPatient.get(adj.contract_id);
-      if (!patientId) return;
-      const row = ensureRow(patientId, adj.treatment_id || null, adj.treatment_name);
-      row.contracted += Number(adj.sessions_delta || 0);
-    });
-
+    // Sessões sem contrato (ex.: cortesia) aparecem só com o que foi feito.
+    const withContract = new Set(summaryMap.keys());
+    const extra = new Map<string, number>();
     sessions.forEach((session: SessionRecordRow) => {
       const treatmentId = session.treatment_id || null;
       const treatmentName = session.treatments?.name || (treatmentId ? treatmentMap.get(treatmentId)?.name : undefined);
       const row = ensureRow(session.patient_id, treatmentId, treatmentName);
-      row.performed += 1;
+      if (withContract.has(row.key)) return;
+      extra.set(row.key, (extra.get(row.key) || 0) + 1);
+      row.performed = extra.get(row.key) || 0;
       if (!row.lastPerformedAt || new Date(session.performed_at) > new Date(row.lastPerformedAt)) {
         row.lastPerformedAt = session.performed_at;
       }
     });
 
     return Array.from(summaryMap.values())
-      .map((row) => ({ ...row, balance: Math.max(row.contracted - row.performed, 0) }))
+      
       .sort((a, b) => {
         if (b.balance !== a.balance) return b.balance - a.balance;
         if (b.contracted !== a.contracted) return b.contracted - a.contracted;
         return a.patientName.localeCompare(b.patientName);
       });
-  }, [contracts, patients, proposalItems, sessions, treatments, itemAdjustments]);
+  }, [balanceRows, patients, sessions, treatments]);
 
   const renewalTaskKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -653,8 +599,6 @@ export function useSessionsPage() {
     availability,
     appointmentBlocks,
     appointments,
-    contracts,
-    proposalItems,
     renewalTasks,
     sessionByAppointmentId,
     availableAppointments,

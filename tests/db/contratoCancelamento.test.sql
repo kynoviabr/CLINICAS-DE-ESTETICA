@@ -31,7 +31,7 @@ INSERT INTO public.contract_payment_plans(id,clinic_id,contract_id,patient_id,to
 INSERT INTO public.contract_installments(clinic_id,contract_id,payment_plan_id,payment_method,installment_number,installments_count,due_date,amount,status,paid_at,paid_amount,paid_method) VALUES
   ('20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f5','a0000000-0000-0000-0000-0000000000f5','pix',1,2,current_date-20,600,'pago',current_date-20,600,'pix'),
   ('20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f5','a0000000-0000-0000-0000-0000000000f5','pix',2,2,current_date+10,400,'previsto',NULL,NULL,NULL),
--- C6: pagou 100, fez 5 sessões (R$ 500). Multa 10% de 500 = 50. Resultado = 100-500-50 = -450 (deve).
+-- C6: pagou 100, fez 3 sessões (R$ 300; as 2 primeiras sessões ficaram com o C5, o contrato mais antigo). Multa 10% de 700 = 70. Resultado = 100-300-70 = -270 (deve).
   ('20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f6','a0000000-0000-0000-0000-0000000000f6','pix',1,2,current_date-20,100,'pago',current_date-20,100,'pix'),
   ('20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f6','a0000000-0000-0000-0000-0000000000f6','pix',2,2,current_date+10,900,'previsto',NULL,NULL,NULL);
 INSERT INTO public.session_records(clinic_id,patient_id,treatment_id,performed_at,session_number,total_sessions)
@@ -69,13 +69,13 @@ INSERT INTO public.session_records(clinic_id,patient_id,treatment_id,performed_a
 SELECT '20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','e0000000-0000-0000-0000-0000000000f5', now()-interval '1 hour'*g, g, 10 FROM generate_series(1,3) g;
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE am2 AS SELECT public.propose_contract_cancellation('c0000000-0000-0000-0000-0000000000f6',10,'Desistência da paciente') AS id;
-SELECT pg_temp.assert_true((SELECT (changes->>'due')::numeric = 450 AND (changes->>'refund')::numeric = 0 FROM public.contract_amendments WHERE id=(SELECT id FROM am2)), 'patient owes 450');
+SELECT pg_temp.assert_true((SELECT (changes->>'due')::numeric = 270 AND (changes->>'refund')::numeric = 0 FROM public.contract_amendments WHERE id=(SELECT id FROM am2)), 'patient owes 270');
 CREATE TEMP TABLE lk2 AS SELECT public.create_amendment_link((SELECT id FROM am2)) ->> 'token' AS token;
 GRANT SELECT ON lk2 TO anon;
 RESET ROLE;
 SET LOCAL ROLE anon;
 SELECT pg_temp.assert_true((SELECT (public.accept_public_amendment(token, 'Clara Nunes', '1985-07-08') ->> 'ok')::boolean FROM lk2), 'patient accepts second cancellation');
 RESET ROLE;
-SELECT pg_temp.assert_true((SELECT count(*) = 1 AND sum(amount) = 450 FROM public.contract_installments WHERE contract_id='c0000000-0000-0000-0000-0000000000f6' AND status='previsto' AND notes='Saldo do cancelamento'), 'amount due becomes one installment');
+SELECT pg_temp.assert_true((SELECT count(*) = 1 AND sum(amount) = 270 FROM public.contract_installments WHERE contract_id='c0000000-0000-0000-0000-0000000000f6' AND status='previsto' AND notes='Saldo do cancelamento'), 'amount due becomes one installment');
 SELECT pg_temp.assert_true((SELECT count(*) = 0 FROM public.contract_refunds WHERE contract_id='c0000000-0000-0000-0000-0000000000f6'), 'no refund when patient owes');
 ROLLBACK;

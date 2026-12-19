@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRealtimePoll } from '@/hooks/useClinicRealtime';
+import { useSessionBalances } from '@/hooks/useSessionBalances';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, addDays, startOfDay, endOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isMissingRelationError, type ViewMode, type WaitlistWindowType, type WaitlistPriority, type WaitlistContactPreference, type WaitlistTargetType, type AppointmentRow, type WaitlistRow, type WaitlistNotificationRow, type ReminderRow, type WhatsAppCommandLogRow, type AgendaJobExecutionRow, type ContractLite, type ProposalItemLite, type SessionRecordLite, type AppointmentKind } from '@/lib/agenda/model';
+import { isMissingRelationError, type ViewMode, type WaitlistWindowType, type WaitlistPriority, type WaitlistContactPreference, type WaitlistTargetType, type AppointmentRow, type WaitlistRow, type WaitlistNotificationRow, type ReminderRow, type WhatsAppCommandLogRow, type AgendaJobExecutionRow, type AppointmentKind } from '@/lib/agenda/model';
 import type { Tables } from '@/integrations/supabase/types';
 
 
@@ -178,42 +179,8 @@ export function useAgendaStatePart1() {
     },
     enabled: !!clinicId,
   });
-  const { data: contracts = [] } = useQuery({
-    queryKey: ['appointments-contracts', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('id, patient_id, proposal_id, status')
-        .eq('clinic_id', clinicId!)
-        .neq('status', 'cancelled');
-      if (error) throw error;
-      return (data || []) as ContractLite[];
-    },
-    enabled: !!clinicId,
-  });
-  const { data: proposalItems = [] } = useQuery({
-    queryKey: ['appointments-proposal-items', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('proposal_items')
-        .select('proposal_id, treatment_id');
-      if (error) throw error;
-      return (data || []) as ProposalItemLite[];
-    },
-    enabled: !!clinicId,
-  });
-  const { data: sessionRecords = [] } = useQuery({
-    queryKey: ['appointments-session-records', clinicId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('session_records')
-        .select('patient_id, treatment_id')
-        .eq('clinic_id', clinicId!);
-      if (error) throw error;
-      return (data || []) as SessionRecordLite[];
-    },
-    enabled: !!clinicId,
-  });
+  // Saldo de sessões calculado no banco (mesma regra da tela Sessões).
+  const { data: balanceRows = [] } = useSessionBalances(clinicId);
 
   const { professionals, allProfessionals, myProfessionalId, professionalIdForUser } = useAgendaProfessionals(clinicId, user?.id);
 
@@ -512,8 +479,8 @@ export function useAgendaStatePart1() {
     waitlistContactPhone, setWaitlistContactPhone, waitlistNotes, setWaitlistNotes, waitlistSchemaAvailable,
     setWaitlistSchemaAvailable, prefillLeadId, prefillPatientId, prefillProfessionalId,
     prefillAppointmentType, prefillTreatmentId, shouldOpenNewFromQuery, isProfessional, rangeStart, rangeEnd,
-    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, contracts,
-    proposalItems, sessionRecords, professionals, allProfessionals, myProfessionalId, professionalIdForUser,
+    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, balanceRows,
+    professionals, allProfessionals, myProfessionalId, professionalIdForUser,
     availability, appointmentBlocks, waitlistEntries, waitlistNotifications, reminderQueue, whatsappLogs,
     agendaJobExecutions, getSelectedPatientData, getSelectedLeadData, getAppointmentStartDate,
     getAppointmentEndDate, getAppointmentDisplayName, getBlocksForDay, getProfessionalLabel,

@@ -34,8 +34,8 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
     waitlistContactPhone, setWaitlistContactPhone, waitlistNotes, setWaitlistNotes, waitlistSchemaAvailable,
     setWaitlistSchemaAvailable, prefillLeadId, prefillPatientId, prefillProfessionalId,
     prefillAppointmentType, prefillTreatmentId, shouldOpenNewFromQuery, isProfessional, rangeStart, rangeEnd,
-    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, contracts,
-    proposalItems, sessionRecords, professionals, allProfessionals, myProfessionalId, professionalIdForUser,
+    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, balanceRows,
+    professionals, allProfessionals, myProfessionalId, professionalIdForUser,
     availability, appointmentBlocks, waitlistEntries, waitlistNotifications, reminderQueue, whatsappLogs,
     agendaJobExecutions, getSelectedPatientData, getSelectedLeadData, getAppointmentStartDate,
     getAppointmentEndDate, getAppointmentDisplayName, getBlocksForDay, getProfessionalLabel,
@@ -90,32 +90,14 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
     const treatmentMap = new Map(
       treatments.map((t) => [t.id, { id: t.id, name: t.name, duration: Number(t.duration_minutes || 60), sessionsPerContractItem: 1 }])
     );
-    const proposalIdsByPatient = new Map<string, Set<string>>();
-    contracts.forEach((contract) => {
-      if (!contract.patient_id || !contract.proposal_id) return;
-      if (!proposalIdsByPatient.has(contract.patient_id)) {
-        proposalIdsByPatient.set(contract.patient_id, new Set<string>());
-      }
-      proposalIdsByPatient.get(contract.patient_id)!.add(contract.proposal_id);
-    });
-    const patientByProposal = new Map<string, string>();
-    proposalIdsByPatient.forEach((proposalIds, patientId) => {
-      proposalIds.forEach((proposalId) => patientByProposal.set(proposalId, patientId));
-    });
-    proposalItems.forEach((item) => {
-      if (!item.treatment_id || !item.proposal_id) return;
-      const patientId = patientByProposal.get(item.proposal_id);
-      if (!patientId) return;
-      const key = `${patientId}:${item.treatment_id}`;
-      contractedByKey.set(key, (contractedByKey.get(key) || 0) + 1);
-    });
-    sessionRecords.forEach((session) => {
-      if (!session.patient_id || !session.treatment_id) return;
-      const key = `${session.patient_id}:${session.treatment_id}`;
-      performedByKey.set(key, (performedByKey.get(key) || 0) + 1);
+    balanceRows.forEach((row) => {
+      if (!row.treatment_id) return;
+      const key = `${row.patient_id}:${row.treatment_id}`;
+      contractedByKey.set(key, row.contracted);
+      performedByKey.set(key, row.performed);
     });
     return { contractedByKey, performedByKey, treatmentMap };
-  }, [contracts, proposalItems, sessionRecords, treatments]);
+  }, [balanceRows, treatments]);
 
   const sessionTreatmentOptions = useMemo(() => {
     if (appointmentType !== 'session' || !selectedPatient) return [] as Array<{ id: string; name: string; duration: number; contracted: number; performed: number; balance: number }>;
@@ -588,8 +570,8 @@ export function useAgendaStatePart2(p: AgendaStatePart1) {
     waitlistContactPhone, setWaitlistContactPhone, waitlistNotes, setWaitlistNotes, waitlistSchemaAvailable,
     setWaitlistSchemaAvailable, prefillLeadId, prefillPatientId, prefillProfessionalId,
     prefillAppointmentType, prefillTreatmentId, shouldOpenNewFromQuery, isProfessional, rangeStart, rangeEnd,
-    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, contracts,
-    proposalItems, sessionRecords, professionals, allProfessionals, myProfessionalId, professionalIdForUser,
+    calendarDays, appointments, selectedPatientLookupId, patients, leads, treatments, balanceRows,
+    professionals, allProfessionals, myProfessionalId, professionalIdForUser,
     availability, appointmentBlocks, waitlistEntries, waitlistNotifications, reminderQueue, whatsappLogs,
     agendaJobExecutions, getSelectedPatientData, getSelectedLeadData, getAppointmentStartDate,
     getAppointmentEndDate, getAppointmentDisplayName, getBlocksForDay, getProfessionalLabel,
