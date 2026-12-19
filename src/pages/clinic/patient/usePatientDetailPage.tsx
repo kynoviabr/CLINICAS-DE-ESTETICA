@@ -1,3 +1,4 @@
+import { emitContractFromProposal } from '@/lib/contracts/emitContract';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePatientDepositCredit } from '@/hooks/usePatientDepositCredit';
 import { advanceDetailsText, contractAmounts } from '@/lib/finance/deposit';
@@ -479,44 +480,21 @@ export function usePatientDetailPage() {
         }
       }
 
-      const now = new Date();
-      const contractNumber = `CONT-${format(now, 'yyyyMM')}-${String(Math.floor(Math.random() * 999) + 1).padStart(3, '0')}`;
-      const paymentNotes = [
-        buildContractPaymentNotes(
-          selectedPaymentMethods,
-          paymentConfig,
-          paymentDetails,
-          paymentConditionLabels[paymentCondition]
-        ),
-        ...(usedDeposits.length ? [`${advanceDetailsText(usedDeposits)}. Abatido do valor total.`] : []),
-      ].join('\n');
-
-      const { data: insertedContract, error } = await supabase
-        .from('contracts')
-        .insert({
-          clinic_id: clinicId,
-          patient_id: id,
-          proposal_id: contractDialogProposal.id,
-          contract_number: contractNumber,
-          status: 'draft',
-          created_by: user?.id || null,
-          start_date: format(now, 'yyyy-MM-dd'),
-          notes: paymentNotes,
-          payer_id: payerData.is_self_payer ? null : resolvedPayerId,
-        })
-        .select('id')
-        .single();
-      if (error) throw error;
-
-      if (insertedContract?.id) {
-        await upsertContractFinancialForecast(insertedContract.id);
-        if (usedDeposits.length) {
-          const { error: depError } = await supabase.rpc('deposit_apply_to_contract', {
-            p_contract_id: insertedContract.id, p_deposit_ids: usedDeposits.map((d) => d.id),
-          });
-          if (depError) toast.error(`Contrato gerado, mas o sinal não foi abatido: ${depError.message}`);
-        }
-      }
+      // Gera o contrato completo (documento + PDF), igual à tela de Contratos.
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData.user?.id;
+      if (!userId) throw new Error('Sessão expirada. Entre novamente.');
+      const { contractNumber } = await emitContractFromProposal({
+        clinicId,
+        userId,
+        proposalId: contractDialogProposal.id,
+        payerId: payerData.is_self_payer ? null : resolvedPayerId,
+        paymentMethods: selectedPaymentMethods,
+        paymentConfig,
+        paymentDetails,
+        paymentCondition,
+        deposits: usedDeposits,
+      });
 
       const { error: patientError } = await supabase
         .from('patients')
