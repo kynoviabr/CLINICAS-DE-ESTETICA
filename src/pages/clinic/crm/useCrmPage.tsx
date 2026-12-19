@@ -1,3 +1,4 @@
+import { emitContractFromProposal } from '@/lib/contracts/emitContract';
 import { useMutation } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -403,15 +404,6 @@ export function useCrmPage() {
         }
       }
 
-      const now = new Date();
-      const contractNumber = `CONT-${format(now, 'yyyyMM')}-${String(Math.floor(Math.random() * 999) + 1).padStart(3, '0')}`;
-      const paymentNotes = buildContractPaymentNotes(
-        selectedPaymentMethods,
-        paymentConfig,
-        paymentDetails,
-        paymentConditionLabels[paymentCondition]
-      );
-
       if (contractDialogProposal.status !== 'accepted') {
         const { error: proposalError } = await supabase
           .from('proposals')
@@ -421,26 +413,20 @@ export function useCrmPage() {
         if (proposalError) throw proposalError;
       }
 
-      const { data: insertedContract, error } = await supabase
-        .from('contracts')
-        .insert({
-          clinic_id: clinicId,
-          patient_id: contractDialogProposal.patient_id,
-          proposal_id: contractDialogProposal.id,
-          contract_number: contractNumber,
-          status: 'draft',
-          created_by: user?.id || null,
-          start_date: format(now, 'yyyy-MM-dd'),
-          notes: paymentNotes,
-          payer_id: payerData.is_self_payer ? null : resolvedPayerId,
-        })
-        .select('id')
-        .single();
-      if (error) throw error;
-
-      if (insertedContract?.id) {
-        await upsertContractFinancialForecast(insertedContract.id);
-      }
+      // Gera o contrato completo (documento + PDF), igual à tela de Contratos.
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData.user?.id;
+      if (!userId) throw new Error('Sessão expirada. Entre novamente.');
+      const { contractNumber } = await emitContractFromProposal({
+        clinicId,
+        userId,
+        proposalId: contractDialogProposal.id,
+        payerId: payerData.is_self_payer ? null : resolvedPayerId,
+        paymentMethods: selectedPaymentMethods,
+        paymentConfig,
+        paymentDetails,
+        paymentCondition,
+      });
 
       const { error: patientError } = await supabase
         .from('patients')
