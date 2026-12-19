@@ -3173,6 +3173,7 @@ export type Database = {
       }
       proposal_items: {
         Row: {
+          sessions_per_unit: number
           created_at: string
           id: string
           proposal_id: string
@@ -3182,6 +3183,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          sessions_per_unit?: number
           created_at?: string
           id?: string
           proposal_id: string
@@ -3191,6 +3193,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          sessions_per_unit?: number
           created_at?: string
           id?: string
           proposal_id?: string
@@ -3796,6 +3799,7 @@ export type Database = {
       }
       session_records: {
         Row: {
+          contract_id: string | null
           appointment_id: string | null
           clinic_id: string
           created_at: string
@@ -3812,6 +3816,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contract_id?: string | null
           appointment_id?: string | null
           clinic_id: string
           created_at?: string
@@ -3828,6 +3833,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contract_id?: string | null
           appointment_id?: string | null
           clinic_id?: string
           created_at?: string
@@ -4916,6 +4922,22 @@ export type Database = {
       mark_contract_refund_paid: {
         Args: { p_method: string; p_notes?: string | null; p_paid_at: string; p_refund_id: string }
         Returns: undefined
+      }
+      contract_balances: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
+      session_balances: {
+        Args: { p_clinic_id: string }
+        Returns: {
+          patient_id: string
+          treatment_id: string | null
+          treatment_name: string
+          contracted: number
+          performed: number
+          balance: number
+          last_performed_at: string | null
+        }[]
       }
       contract_items_summary: {
         Args: { p_contract_id: string }

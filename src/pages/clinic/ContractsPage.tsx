@@ -79,7 +79,7 @@ type ApprovedProposal = {
     zip_code?: string | null;
   } | null;
 };
-type ProposalItemLite = { quantity: number; treatments?: { name?: string | null; num_sessions?: number | null } | null };
+type ProposalItemLite = { quantity: number; sessions_per_unit?: number | null; treatments?: { name?: string | null; num_sessions?: number | null } | null };
 type ProposalItemFilterRow = {
   proposal_id: string | null;
   treatment_id: string | null;
@@ -375,12 +375,12 @@ export default function ContractsPage() {
 
       const { data: proposalItems, error: proposalItemsError } = await supabase
         .from('proposal_items')
-        .select('quantity, treatments(name, num_sessions)')
+        .select('quantity, sessions_per_unit, treatments(name, num_sessions)')
         .eq('proposal_id', proposal.id);
       if (proposalItemsError) throw proposalItemsError;
       const typedItems = (proposalItems || []) as ProposalItemLite[];
       const treatmentNames = typedItems.map((item) => item.treatments?.name).filter(Boolean).join(', ');
-      const totalSessions = typedItems.reduce((total, item) => total + item.quantity * (item.treatments?.num_sessions || 1), 0);
+      const totalSessions = typedItems.reduce((total, item) => total + item.quantity * (item.sessions_per_unit ?? item.treatments?.num_sessions ?? 1), 0);
 
       const { data: anamnesis } = await supabase.from('patient_anamneses').select('id').eq('patient_id', proposal.patient_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
 
