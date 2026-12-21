@@ -105,6 +105,7 @@ export default function ProposalsPage() {
     handleStatusFilterChange,
     visibleProposals,
     createMutation,
+    registrationDialog,
     statusMutation,
     resetForm,
     addTreatmentItem,
@@ -136,6 +137,7 @@ export default function ProposalsPage() {
 
   return (
     <div>
+      {registrationDialog}
       <PageHeader title="Propostas" description="Geração e gestão de propostas comerciais">
         {crmReturnUrl && (
           <BrandButton variant="outline" onClick={() => navigate(crmReturnUrl)}>

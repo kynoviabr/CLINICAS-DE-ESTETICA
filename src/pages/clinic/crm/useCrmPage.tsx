@@ -34,7 +34,7 @@ export function useCrmPage() {
     openExistingContract, resetContractDialog, openLeadContractDialog, togglePaymentMethod, clearQuickFilters,
     toggleInsightFilter, baseFilteredLeads, filteredLeads, stageGroups, selectedLeads, topKpis,
     commercialInsights, sortedRenewalTasks, renewalInteractionsByTask, insightFilterLabel, createLeadMutation,
-    createProposalFromCrmMutation, updateRenewalMutation, registerLeadInteraction, transitionLeadStage,
+    createProposalFromCrmMutation, registrationDialog, updateRenewalMutation, registerLeadInteraction, transitionLeadStage,
   } = part2;
   const moveLeadMutation = useMutation({
     mutationFn: async ({ lead, targetStage, lostReason, lostReasonNotes }: { lead: LeadRow; targetStage: StageCode; lostReason?: string; lostReasonNotes?: string }) => {
@@ -588,6 +588,7 @@ export function useCrmPage() {
     insightFilterLabel,
     createLeadMutation,
     createProposalFromCrmMutation,
+    registrationDialog,
     updateRenewalMutation,
     ensurePatientForLead,
     registerLeadInteraction,

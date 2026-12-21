@@ -26,6 +26,7 @@ import {
   buildProposalHtml, defaultValidUntil, formatBRL, itemsBelowMinimum, mailtoLink, proposalShareText, saleTotal,
   validateSalePayment, whatsappLink, type SaleItem,
 } from '@/lib/proposals/sale';
+import { useRegistrationGate } from '@/hooks/useRegistrationGate';
 import { createSale, ensurePatientFromLead, type LeadForSale } from '@/lib/proposals/createSale';
 import { useClinicLetterhead } from '@/hooks/useClinicLetterhead';
 import { DocumentOutputButtons } from '@/components/documents/DocumentOutputButtons';
@@ -54,6 +55,7 @@ const normalize = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 
 export default function NewSalePage() {
   const { clinicId } = useUserRole();
+  const { ensure: ensureRegistration, dialog: registrationDialog } = useRegistrationGate(clinicId);
   const { user } = useAuth();
   const branding = useBranding();
   const { toast } = useToast();
@@ -197,6 +199,11 @@ export default function NewSalePage() {
     setSaving(closeNow ? 'close' : 'send');
     try {
       const patientId = customer.kind === 'patient' ? customer.id : await ensurePatientFromLead(clinicId, customer.lead);
+      // Vender exige o cadastro completo (CPF, telefone, nascimento e endereço): completa aqui mesmo.
+      if (!(await ensureRegistration(patientId))) {
+        toast({ title: 'Venda não salva', description: 'Complete o cadastro da cliente para continuar.', variant: 'destructive' });
+        return;
+      }
       const proposal = await createSale({
         clinicId,
         userId: user?.id ?? null,
@@ -297,6 +304,7 @@ export default function NewSalePage() {
 
   return (
     <div className="space-y-6">
+      {registrationDialog}
       <PageHeader title="Nova venda" description="Cliente, tratamentos e pagamento. Feche na hora ou envie a proposta." />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

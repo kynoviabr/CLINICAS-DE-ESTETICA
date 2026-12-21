@@ -1,3 +1,4 @@
+import { useRegistrationGate } from '@/hooks/useRegistrationGate';
 import { useEffect, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -285,6 +286,8 @@ export function useCrmStatePart2(p: CrmStatePart1) {
     onError: (error: Error) => toast({ title: 'Erro', description: error.message, variant: 'destructive' }),
   });
 
+  const { ensure: ensureRegistration, dialog: registrationDialog } = useRegistrationGate(clinicId);
+
   const createProposalFromCrmMutation = useMutation({
     mutationFn: async () => {
       if (!clinicId || !proposalLead || !proposalPatientId) {
@@ -295,6 +298,11 @@ export function useCrmStatePart2(p: CrmStatePart1) {
       }
       if (proposalItems.some((item) => !item.treatment_id || item.quantity <= 0 || item.unit_price <= 0)) {
         throw new Error('Revise tratamento, quantidade e valor dos itens.');
+      }
+
+      // Vender exige o cadastro completo (CPF, telefone, nascimento e endereço): completa aqui mesmo.
+      if (!(await ensureRegistration(proposalPatientId))) {
+        throw new Error('Complete o cadastro da cliente para criar a proposta.');
       }
 
       const proposalNumber = generateProposalNumber();
@@ -513,7 +521,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
     openExistingContract, resetContractDialog, openLeadContractDialog, togglePaymentMethod, clearQuickFilters,
     toggleInsightFilter, baseFilteredLeads, filteredLeads, stageGroups, selectedLeads, topKpis,
     commercialInsights, sortedRenewalTasks, renewalInteractionsByTask, insightFilterLabel, createLeadMutation,
-    createProposalFromCrmMutation, updateRenewalMutation, registerLeadInteraction, transitionLeadStage,
+    createProposalFromCrmMutation, updateRenewalMutation, registerLeadInteraction, transitionLeadStage, registrationDialog,
   };
 }
 export type CrmStatePart2 = ReturnType<typeof useCrmStatePart2>;
