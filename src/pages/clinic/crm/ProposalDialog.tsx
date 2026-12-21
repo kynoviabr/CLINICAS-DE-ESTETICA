@@ -23,8 +23,10 @@ export function ProposalDialog({ ctx }: { ctx: CrmPageController }) {
     proposalTotal,
     addProposalItem,
     createProposalFromCrmMutation,
+    registrationDialog,
   } = ctx;
   return (
+    <>
     <Dialog
       open={proposalDialogOpen}
       onOpenChange={(open) => {
@@ -177,5 +179,7 @@ export function ProposalDialog({ ctx }: { ctx: CrmPageController }) {
         </form>
       </DialogContent>
     </Dialog>
+    {registrationDialog}
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { useRegistrationGate } from '@/hooks/useRegistrationGate';
 import { buildProposalHtml, defaultValidUntil, formatBRL, whatsappLink } from '@/lib/proposals/sale';
 import { proposalWhatsAppMessage } from '@/lib/proposals/whatsappMessage';
 import { generateContractPDF } from '@/lib/contractPDF';
@@ -282,8 +283,14 @@ export function useProposalsPage() {
     return { ok: true as const };
   };
 
+  const { ensure: ensureRegistration, dialog: registrationDialog } = useRegistrationGate(clinicId);
+
   const createMutation = useMutation({
     mutationFn: async () => {
+      // Vender exige o cadastro completo (CPF, telefone, nascimento e endereço): completa aqui mesmo.
+      if (!editingId && !(await ensureRegistration(selectedPatient))) {
+        throw new Error('Complete o cadastro da cliente para criar a proposta.');
+      }
       const num = editingId ? undefined : generateProposalNumber();
       const presetValidation = validatePaymentPreset(finalTotal);
       if (!presetValidation.ok) {
@@ -792,6 +799,7 @@ export function useProposalsPage() {
     generateProposalNumber,
     validatePaymentPreset,
     createMutation,
+    registrationDialog,
     statusMutation,
     resetForm,
     addTreatmentItem,
