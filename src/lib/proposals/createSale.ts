@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { findPatientDuplicates, pickExistingPatient } from '@/lib/patients/duplicates';
 import { onlyDigits } from '@/lib/patients/validation';
+import { itemTotal } from '@/lib/proposals/units';
 import { proposalNumber, saleTotal, type SaleItem } from '@/lib/proposals/sale';
 
 export interface LeadForSale {
@@ -72,7 +73,9 @@ export async function createSale(input: CreateSaleInput) {
       treatment_id: item.treatment_id,
       quantity: item.quantity,
       unit_price: item.unit_price,
-      subtotal: item.quantity * item.unit_price,
+      units_per_session: item.units_per_session ?? null,
+      unit_label: item.unit_label ?? null,
+      subtotal: itemTotal(item),
     })),
   );
   if (itemsError) {

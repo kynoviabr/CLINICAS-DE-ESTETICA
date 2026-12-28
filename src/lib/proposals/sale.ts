@@ -1,9 +1,10 @@
 import { addBusinessDays, format } from 'date-fns';
 import { isInstallmentMethod, type PaymentConfig, type PaymentMethod } from '@/components/contracts/ContractPaymentConfigurator';
+import { itemTotal, nameWithUnits, type UnitFields } from '@/lib/proposals/units';
 import { onlyDigits } from '@/lib/patients/validation';
 import { accentOf, buildLetterhead, escapeHtml, type ClinicLetterhead } from '@/lib/documents/letterhead';
 
-export interface SaleItem {
+export interface SaleItem extends UnitFields {
   treatment_id: string;
   name: string;
   quantity: number;
@@ -16,7 +17,7 @@ export interface SaleItem {
 export const DEFAULT_VALIDITY_BUSINESS_DAYS = 5;
 
 export const saleTotal = (items: SaleItem[]) =>
-  Math.round(items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) * 100) / 100;
+  Math.round(items.reduce((sum, item) => sum + itemTotal(item), 0) * 100) / 100;
 
 export const defaultValidUntil = (today = new Date()) => format(addBusinessDays(today, DEFAULT_VALIDITY_BUSINESS_DAYS), 'yyyy-MM-dd');
 
@@ -78,11 +79,11 @@ export function buildProposalHtml(doc: ProposalDocument): string {
   const td = 'padding:9px 10px;border-bottom:1px solid #e5e7eb';
   const rows = doc.items.map((item) => `
       <tr>
-        <td style="${td}">${escapeHtml(item.name)}</td>
+        <td style="${td}">${escapeHtml(nameWithUnits(item.name, item, item.num_sessions))}</td>
         <td style="${td};text-align:center">${item.num_sessions && item.num_sessions > 1 ? `${item.num_sessions}` : '1'}</td>
         <td style="${td};text-align:center">${item.quantity}</td>
-        <td style="${td};text-align:right">${formatBRL(item.unit_price)}</td>
-        <td style="${td};text-align:right">${formatBRL(item.quantity * item.unit_price)}</td>
+        <td style="${td};text-align:right">${formatBRL(item.unit_price)}${item.units_per_session != null ? `/${escapeHtml(item.unit_label || 'ml')}` : ''}</td>
+        <td style="${td};text-align:right">${formatBRL(itemTotal(item))}</td>
       </tr>`).join('');
   const validity = doc.validUntil ? format(new Date(`${doc.validUntil}T12:00:00`), 'dd/MM/yyyy') : '';
   const contactLine = [doc.clientPhone, doc.clientEmail].filter(Boolean).join(' · ');
@@ -141,7 +142,7 @@ export function buildProposalHtml(doc: ProposalDocument): string {
 /** Mensagem curta para WhatsApp/e-mail. */
 export function proposalShareText(p: { clientName: string; clinicName: string; number: string; total: number; validUntil?: string | null; items: SaleItem[] }) {
   const first = p.clientName.trim().split(/\s+/)[0] || '';
-  const list = p.items.map((i) => `• ${i.name}${i.quantity > 1 ? ` (x${i.quantity})` : ''}`).join('\n');
+  const list = p.items.map((i) => `• ${nameWithUnits(i.name, i, i.num_sessions)}${i.quantity > 1 ? ` (x${i.quantity})` : ''}`).join('\n');
   const validity = p.validUntil ? ` Ela vale até ${format(new Date(`${p.validUntil}T12:00:00`), 'dd/MM')}.` : '';
   return `Oi ${first}! Segue sua proposta da ${p.clinicName} (nº ${p.number}):\n${list}\nTotal: ${formatBRL(p.total)}.${validity}\nQualquer dúvida, estou à disposição!`;
 }

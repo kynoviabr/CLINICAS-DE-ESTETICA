@@ -6,8 +6,9 @@ import type { Database } from '@/integrations/supabase/types';
 
 
 
-type SessionRow = Database['public']['Tables']['session_records']['Row'] & { treatments?: { name?: string | null } | null };
+type SessionRow = Database['public']['Tables']['session_records']['Row'] & { treatments?: { name?: string | null; unit_label?: string | null } | null };
 
+import { unitsText } from '@/lib/proposals/units';
 import type { PatientView } from '../patientView';
 
 /** Ficha do paciente > aba "sessions". */
@@ -42,7 +43,7 @@ export function SessionsTab({ v }: { v: PatientView }) {
                 <div key={s.id} className="p-3 rounded-lg bg-secondary/50">
                   <div className="flex items-center justify-between mb-1">
                     <p className="text-sm font-medium text-foreground">
-                      Sessão {s.session_number}/{s.total_sessions} — {s.treatments?.name || 'Tratamento'}
+                      {s.is_touchup ? 'Retoque' : `Sessão ${s.session_number}/${s.total_sessions}`}, {s.treatments?.name || 'Tratamento'}{s.units_applied != null ? `, ${unitsText({ units_per_session: s.units_applied, unit_label: s.treatments?.unit_label })}` : ''}
                     </p>
                     <span className="text-xs text-muted-foreground">
                       {new Date(s.performed_at).toLocaleDateString('pt-BR')}

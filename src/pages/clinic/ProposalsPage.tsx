@@ -1,3 +1,5 @@
+import { itemTotal, nameWithUnits, unitsForTreatment } from '@/lib/proposals/units';
+import { UnitsInput } from '@/components/proposals/UnitsInput';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandBadge, type BadgeStatus } from '@/components/ui/brand-badge';
@@ -357,11 +359,11 @@ export default function ProposalsPage() {
                   return (
                     <div key={idx} className="mb-2">
                       <div className="flex gap-2 items-end">
-                        <div className="flex-1">
+                        <div className="min-w-0 flex-1">
                           <Select value={item.treatment_id} onValueChange={v => {
                             const t = treatments.find((tr) => tr.id === v);
                             const newItems = [...items];
-                            newItems[idx] = { ...item, treatment_id: v, unit_price: t ? Number(t.default_price || t.price) : item.unit_price };
+                            newItems[idx] = { ...item, treatment_id: v, unit_price: t ? Number(t.default_price || t.price) : item.unit_price, ...unitsForTreatment(t) };
                             setItems(newItems);
                           }}>
                             <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
@@ -370,7 +372,7 @@ export default function ProposalsPage() {
                             </SelectContent>
                           </Select>
                         </div>
-                        <Input type="number" min={1} value={item.quantity} className="w-16" onChange={e => {
+                        <Input type="number" min={1} value={item.quantity} aria-label="Pacotes" title="Pacotes" className="w-16" onChange={e => {
                           const newItems = [...items];
                           newItems[idx] = { ...item, quantity: parseInt(e.target.value) || 1 };
                           setItems(newItems);
@@ -394,6 +396,14 @@ export default function ProposalsPage() {
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
+                      {item.units_per_session != null && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                          <span>Quantidade por sessão</span>
+                          <UnitsInput className="w-24" value={item.units_per_session} unit={item.unit_label || 'ml'} label="Quantidade por sessão"
+                            onChange={(units) => setItems(items.map((row, i) => (i === idx ? { ...row, units_per_session: units } : row)))} />
+                          <span className="text-muted-foreground">Preço por {item.unit_label || 'ml'}. Item: {formatBRL(itemTotal(item))}</span>
+                        </div>
+                      )}
                       {warning && <p className="text-xs text-destructive mt-1">{warning}</p>}
                     </div>
                   );
@@ -579,7 +589,7 @@ export default function ProposalsPage() {
                       <tbody>
                         {viewDialog.items.map((i) => (
                           <tr key={i.id} className="border-b">
-                            <td className="px-3 py-2">{i.treatments?.name || '—'}</td>
+                            <td className="px-3 py-2">{nameWithUnits(i.treatments?.name || '—', i)}</td>
                             <td className="px-3 py-2 text-center">{i.quantity}</td>
                             <td className="px-3 py-2 text-right">R$ {Number(i.unit_price).toFixed(2)}</td>
                             <td className="px-3 py-2 text-right font-medium">R$ {Number(i.subtotal).toFixed(2)}</td>

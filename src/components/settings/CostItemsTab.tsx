@@ -122,9 +122,10 @@ interface CostItemForm {
   auto_quantity: string;
   category_ids: string[];
   brand: string;
+  requires_lot: boolean;
 }
 
-const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1', category_ids: [], brand: '' };
+const emptyForm: CostItemForm = { name: '', type: 'supply', unit_cost: '', unit: '', status: 'active', auto_include: false, auto_quantity: '1', category_ids: [], brand: '', requires_lot: false };
 
 const COST_SORTS = ['nome', 'valor'] as const;
 type CostSort = (typeof COST_SORTS)[number];
@@ -159,7 +160,7 @@ export default function CostItemsTab() {
     queryKey: ['cost-items', clinicId, search],
     queryFn: async () => {
       if (!clinicId) return [];
-      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at,category_ids,brand';
+      const columns = isAdmin ? '*' : 'id,clinic_id,name,type,unit,status,created_at,category_ids,brand,requires_lot';
       let q = supabase.from('cost_items').select(columns).eq('clinic_id', clinicId).order('name');
       const term = search.replace(/[,()%*]/g, ' ').trim();
       if (term) q = q.or(`name.ilike.%${term}%,brand.ilike.%${term}%`);
@@ -184,6 +185,7 @@ export default function CostItemsTab() {
         auto_quantity: parseFloat(data.auto_quantity) > 0 ? parseFloat(data.auto_quantity) : 1,
         category_ids: data.category_ids,
         brand: data.brand.trim() || null,
+        requires_lot: data.requires_lot,
         clinic_id: clinicId!,
       };
       if (editingId) {
@@ -216,6 +218,7 @@ export default function CostItemsTab() {
       auto_quantity: String(item.auto_quantity ?? 1),
       category_ids: item.category_ids || [],
       brand: item.brand || '',
+      requires_lot: !!item.requires_lot,
     });
     setDialogOpen(true);
   };
@@ -361,6 +364,13 @@ export default function CostItemsTab() {
                   <span className="text-sm text-muted-foreground">{form.status === 'active' ? 'Ativo' : 'Inativo'}</span>
                   <Switch checked={form.status === 'active'} onCheckedChange={checked => setForm({ ...form, status: checked ? 'active' : 'inactive' })} />
                 </div>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label htmlFor="cost-lot">Exigir lote ao usar</Label>
+                  <p className="text-xs text-muted-foreground">Ligue em todo injetável. O atendimento só fecha com o lote informado.</p>
+                </div>
+                <Switch id="cost-lot" checked={form.requires_lot} onCheckedChange={checked => setForm({ ...form, requires_lot: checked })} />
               </div>
               {categories.length > 0 && (
                 <div className="space-y-2">

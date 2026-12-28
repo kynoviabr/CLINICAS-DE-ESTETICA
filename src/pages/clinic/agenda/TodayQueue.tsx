@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { AttendanceDialog } from '@/components/attendance/AttendanceDialog';
+import { needsAttendance } from '@/lib/attendance/attendance';
 import { BrandButton } from '@/components/ui/brand-button';
 import { BrandBadge } from '@/components/ui/brand-badge';
 import { ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
@@ -11,6 +14,7 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
   // Sem o módulo de Sessões no plano (ou sem permissão), o botão não aparece.
   const { has } = useAccessControl();
   const canSessions = has('sessions.view');
+  const [closing, setClosing] = useState<{ appointmentId: string } | null>(null);
   const {
     navigate,
     setViewAppt,
@@ -22,6 +26,7 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
     todayQueue,
     updateStatusMutation,
     openProposalFromEvaluation,
+    clinicId,
   } = ctx;
   return (
     <>
@@ -110,7 +115,9 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
                     <BrandButton
                       size="sm"
                       variant="outline"
-                      onClick={() => updateStatusMutation.mutate({ id: appointment.id, status: 'completed' })}
+                      onClick={() => (needsAttendance(appointment)
+                        ? setClosing({ appointmentId: appointment.id })
+                        : updateStatusMutation.mutate({ id: appointment.id, status: 'completed' }))}
                       disabled={updateStatusMutation.isPending}
                     >
                       Concluir
@@ -121,7 +128,7 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
                       Proposta
                     </BrandButton>
                   )}
-                  {canSessions && (appointment.status === 'confirmed' || appointment.status === 'in_progress' || appointment.status === 'scheduled') && (
+                  {canSessions && (appointment.status === 'confirmed' || appointment.status === 'scheduled' || (appointment.status === 'in_progress' && !needsAttendance(appointment))) && (
                     <BrandButton size="sm" onClick={() => navigate(`/clinic/sessions?appointmentId=${appointment.id}`)}>
                       <ClipboardList className="w-4 h-4" />
                       Sessão
@@ -134,6 +141,7 @@ export function TodayQueue({ ctx }: { ctx: AgendaPageController }) {
         )}
       </div>
     )}
+    <AttendanceDialog target={closing} clinicId={clinicId ?? null} onClose={() => setClosing(null)} />
     </>
   );
 }

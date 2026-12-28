@@ -15,6 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SendAnamneseLink } from '@/components/anamnese/SendAnamneseLink';
+import { AttendanceDialog } from '@/components/attendance/AttendanceDialog';
+import { needsAttendance } from '@/lib/attendance/attendance';
 import { AftercareDialog } from '@/components/aftercare/AftercareDialog';
 import { withSignedUrls } from '@/lib/photos/sign';
 import { maskQuantity, parseQuantity, quantityToText,
@@ -89,19 +91,21 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
   // Pós-sessão: atendimento de hoje ainda aberto → "Concluir e enviar cuidados".
   const [aftercareFor, setAftercareFor] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [closing, setClosing] = useState<{ appointmentId: string } | null>(null);
   const { data: openToday } = useQuery({
     queryKey: ['chart-open-today', patientId],
     queryFn: async () => {
       const start = new Date(); start.setHours(0, 0, 0, 0);
       const end = new Date(start); end.setDate(end.getDate() + 1);
-      const { data } = await supabase.from('appointments').select('id, start_time, treatments(name)')
+      const { data } = await supabase.from('appointments').select('id, start_time, patient_id, treatment_id, appointment_type, treatments(name)')
         .eq('patient_id', patientId).in('status', ['scheduled', 'confirmed', 'in_progress'])
         .gte('start_time', start.toISOString()).lt('start_time', end.toISOString()).order('start_time').limit(1).maybeSingle();
-      return (data ?? null) as unknown as { id: string; start_time: string; treatments: { name: string } | null } | null;
+      return (data ?? null) as unknown as { id: string; start_time: string; patient_id: string; treatment_id: string | null; appointment_type: string | null; treatments: { name: string } | null } | null;
     },
   });
   const finishAndSend = async () => {
     if (!openToday) return;
+    if (needsAttendance(openToday)) { setClosing({ appointmentId: openToday.id }); return; }
     setFinishing(true);
     const { error } = await supabase.from('appointments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', openToday.id);
     setFinishing(false);
@@ -120,7 +124,7 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
         <Card>
           <CardContent className="p-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
             <p className="text-sm">Atendimento de hoje {format(new Date(openToday.start_time), 'HH:mm')}{openToday.treatments?.name ? ` · ${openToday.treatments.name}` : ''}</p>
-            <Button onClick={finishAndSend} disabled={finishing}><MessageCircle className="w-4 h-4 mr-1" />{finishing ? 'Concluindo…' : 'Concluir e enviar cuidados'}</Button>
+            <Button onClick={finishAndSend} disabled={finishing}><MessageCircle className="w-4 h-4 mr-1" />{finishing ? 'Concluindo…' : 'Fechar e enviar cuidados'}</Button>
           </CardContent>
         </Card>
       )}
@@ -185,6 +189,8 @@ export default function ProntuarioTab({ patientId, clinicId, clinicName, isAdmin
       </Dialog>
 
       <LotSearchDialog open={lotOpen} onOpenChange={setLotOpen} />
+      <AttendanceDialog target={closing} clinicId={clinicId} onClose={() => setClosing(null)}
+        onDone={() => { if (closing) setAftercareFor(closing.appointmentId); }} />
       <AftercareDialog appointmentId={aftercareFor} clinicId={clinicId} onClose={() => setAftercareFor(null)} />
     </div>
   );
@@ -431,7 +437,7 @@ function TimelineItem({ item, isAdmin, onCorrect, onHide, onOpenTab }: {
   if (item.kind === 'session') {
     return (
       <li className="rounded-md border p-3">
-        <p className="text-xs text-muted-foreground">{fmt(item.at, false)} · Sessão {item.session_number}/{item.total_sessions}{item.treatment ? ` · ${item.treatment}` : ''}</p>
+        <p className="text-xs text-muted-foreground">{fmt(item.at, false)} · {item.is_touchup ? 'Retoque' : `Sessão ${item.session_number}/${item.total_sessions}`}{item.treatment ? ` · ${item.treatment}` : ''}</p>
         {item.notes && <p className="text-sm mt-1 whitespace-pre-wrap">{item.notes}</p>}
         {item.products_used && <p className="text-sm mt-1"><span className="text-muted-foreground">Produtos:</span> {item.products_used}</p>}
         {item.observations && <p className="text-sm mt-1"><span className="text-muted-foreground">Observações:</span> {item.observations}</p>}

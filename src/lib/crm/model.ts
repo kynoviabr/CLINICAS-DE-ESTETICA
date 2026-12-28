@@ -115,6 +115,8 @@ export type LeadProposalItem = {
   treatment_id: string;
   quantity: number;
   unit_price: number;
+  units_per_session?: number | null;
+  unit_label?: string | null;
   subtotal?: number | null;
   treatments?: { name?: string | null } | null;
 };
@@ -127,6 +129,8 @@ export type CrmTreatmentRow = {
   price: number | null;
   min_price?: number | null;
   default_price?: number | null;
+  unit_cost_item_id?: string | null;
+  unit_label?: string | null;
 };
 
 export const proposalStatusLabel: Record<LeadProposalRow['status'], string> = {

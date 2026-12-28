@@ -47,7 +47,7 @@ export default function PortalSessionsPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="font-semibold text-foreground text-sm">{(s).treatments?.name || 'Sessão'}</span>
-              <Badge variant="outline">#{s.session_number}/{s.total_sessions}</Badge>
+              <Badge variant="outline">{s.is_touchup ? 'Retoque' : `#${s.session_number}/${s.total_sessions}`}</Badge>
             </div>
             <p className="text-xs text-muted-foreground">{format(new Date(s.performed_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</p>
             {s.observations && <p className="text-sm text-muted-foreground mt-2 border-t pt-2">{s.observations}</p>}

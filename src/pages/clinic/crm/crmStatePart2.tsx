@@ -1,3 +1,4 @@
+import { itemTotal } from '@/lib/proposals/units';
 import { useEffect, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -319,7 +320,9 @@ export function useCrmStatePart2(p: CrmStatePart1) {
         treatment_id: item.treatment_id,
         quantity: item.quantity,
         unit_price: item.unit_price,
-        subtotal: item.quantity * item.unit_price,
+        units_per_session: item.units_per_session ?? null,
+        unit_label: item.unit_label ?? null,
+        subtotal: itemTotal(item),
       }));
       const { error: itemsError } = await supabase.from('proposal_items').insert(proposalItemPayload);
       if (itemsError) throw itemsError;
@@ -336,7 +339,7 @@ export function useCrmStatePart2(p: CrmStatePart1) {
 
       const itemsWithNames = proposalItems.map((item) => ({
         ...item,
-        subtotal: item.quantity * item.unit_price,
+        subtotal: itemTotal(item),
         treatments: { name: treatmentMap[item.treatment_id] || 'Tratamento' },
       }));
 

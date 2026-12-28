@@ -24,6 +24,8 @@ import { AppointmentDepositPanel } from '@/components/deposits/AppointmentDeposi
 import type { AgendaPageController } from './useAgendaPage';
 import { EditAppointmentDialog } from './EditAppointmentDialog';
 import { AppointmentAudit } from './AppointmentAudit';
+import { AttendanceDialog } from '@/components/attendance/AttendanceDialog';
+import { needsAttendance } from '@/lib/attendance/attendance';
 import { AftercareDialog } from '@/components/aftercare/AftercareDialog';
 
 export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController }) {
@@ -33,6 +35,8 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
   const [noteDraft, setNoteDraft] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [aftercareFor, setAftercareFor] = useState<string | null>(null);
+  // Fechar atendimento; care = abrir os cuidados em seguida.
+  const [closing, setClosing] = useState<{ appointmentId: string; care: boolean } | null>(null);
   const { modules } = useClinicPlan();
   const clinical = hasModule(modules, 'clinical');
 
@@ -295,7 +299,7 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 const canEdit = (role === 'admin' || role === 'receptionist') && viewAppt.status !== 'rescheduled';
                 const busy = updateStatusMutation.isPending;
                 const setStatus = (status: string) => updateStatusMutation.mutate({ id: viewAppt.id, status });
-                const sessionOk = clinical && ['scheduled', 'confirmed', 'in_progress'].includes(viewAppt.status);
+                const sessionOk = clinical && (['scheduled', 'confirmed'].includes(viewAppt.status) || (viewAppt.status === 'in_progress' && !needsAttendance(viewAppt)));
 
                 // 1. Próximo passo: muda com o status.
                 let primary: { label: string; icon: typeof Check; onClick: () => void; disabled?: boolean } | null = null;
@@ -305,6 +309,10 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                 else if (viewAppt.status === 'confirmed') primary = { label: 'Iniciar atendimento', icon: Check, onClick: () => setStatus('in_progress'), disabled: busy };
                 else if (viewAppt.status === 'in_progress' && viewAppt.appointment_type === 'evaluation') {
                   primary = { label: proposalLoadingId === viewAppt.id ? 'Abrindo…' : 'Finalizar e abrir proposta', icon: CalendarCheck2, onClick: () => openProposalFromEvaluation(viewAppt, true), disabled: proposalLoadingId === viewAppt.id };
+                } else if (viewAppt.status === 'in_progress' && needsAttendance(viewAppt)) {
+                  const apptId = viewAppt.id;
+                  primary = { label: 'Fechar e enviar cuidados', icon: MessageCircle, onClick: () => setClosing({ appointmentId: apptId, care: true }), disabled: busy };
+                  secondary = { label: 'Só fechar', icon: Check, onClick: () => setClosing({ appointmentId: apptId, care: false }) };
                 } else if (viewAppt.status === 'in_progress' && viewAppt.patient_id) {
                   const apptId = viewAppt.id;
                   primary = { label: 'Concluir e enviar cuidados', icon: MessageCircle, onClick: () => updateStatusMutation.mutate({ id: apptId, status: 'completed' }, { onSuccess: () => setAftercareFor(apptId) }), disabled: busy };
@@ -342,7 +350,10 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
                             </BrandButton>
                           )}
                           {sessionOk && (
-                            <BrandButton size="sm" variant="outline" className={btn} onClick={() => { setViewAppt(null); navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`); }}>
+                            <BrandButton size="sm" variant="outline" className={btn} onClick={() => {
+                              if (needsAttendance(viewAppt)) { setClosing({ appointmentId: viewAppt.id, care: false }); return; }
+                              setViewAppt(null); navigate(`/clinic/sessions?appointmentId=${viewAppt.id}`);
+                            }}>
                               <ClipboardList className="h-4 w-4" /> Abrir sessão
                             </BrandButton>
                           )}
@@ -456,6 +467,8 @@ export function AppointmentDetailsDialog({ ctx }: { ctx: AgendaPageController })
           treatmentName: (viewAppt.treatments as { name?: string | null } | null)?.name ?? null,
         } : null}
       />
+      <AttendanceDialog target={closing} clinicId={clinicId ?? null} onClose={() => setClosing(null)}
+        onDone={() => { setViewAppt(null); if (closing?.care) setAftercareFor(closing.appointmentId); }} />
       <AftercareDialog appointmentId={aftercareFor} clinicId={clinicId ?? null} onClose={() => setAftercareFor(null)} />
     </Dialog>
   );

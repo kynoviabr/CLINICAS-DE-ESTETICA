@@ -70,7 +70,7 @@ export default function PortalHomePage() {
 
       // Session progress
       const { data: sessions } = await supabase.from('session_records').select('session_number, total_sessions')
-        .eq('patient_id', pid).order('session_number', { ascending: false }).limit(1).maybeSingle();
+        .eq('patient_id', pid).eq('is_touchup', false).order('session_number', { ascending: false }).limit(1).maybeSingle();
       if (sessions) setProgress({ done: sessions.session_number, total: sessions.total_sessions });
 
       // Photo count

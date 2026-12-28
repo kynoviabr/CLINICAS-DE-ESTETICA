@@ -1,3 +1,5 @@
+import { itemTotal, unitsForTreatment } from '@/lib/proposals/units';
+import { UnitsInput } from '@/components/proposals/UnitsInput';
 import { DollarSign, Plus } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Input } from '@/components/ui/input';
@@ -91,6 +93,7 @@ export function ProposalDialog({ ctx }: { ctx: CrmPageController }) {
                                   ...row,
                                   treatment_id: value,
                                   unit_price: Number(nextTreatment?.default_price || nextTreatment?.price || row.unit_price || 0),
+                                  ...unitsForTreatment(nextTreatment),
                                 }
                               : row
                             ));
@@ -148,6 +151,13 @@ export function ProposalDialog({ ctx }: { ctx: CrmPageController }) {
                         x
                       </button>
                     </div>
+                    {item.units_per_session != null && (
+                      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                        <UnitsInput className="w-24" value={item.units_per_session} unit={item.unit_label || 'ml'} label="Quantidade por sessão"
+                          onChange={(units) => setProposalItems((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, units_per_session: units } : row)))} />
+                        <span>por sessão, item: R$ {itemTotal(item).toFixed(2)}</span>
+                      </div>
+                    )}
                     {belowMinimum && (
                       <p className="mt-2 text-xs text-destructive">Abaixo do mínimo: R$ {Number(treatment?.min_price || 0).toFixed(2)}</p>
                     )}
