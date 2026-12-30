@@ -8,12 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BrandButton } from '@/components/ui/brand-button';
 import { useBranding } from '@/contexts/BrandingContext';
 import { PAYMENT_METHOD_LABELS, RECEIPT_METHODS, todayIso, type ContractInstallment } from '@/lib/finance/installments';
-import { cardSalePreview } from '@/lib/finance/terminals';
+import { acceptsPix, BRANDS, needsBrand, salePreview } from '@/lib/finance/terminals';
 import { useTerminals } from './TerminalsDialog';
 
 export type PaymentInput =
   | { kind: 'simple'; paid_at: string; paid_amount: number; paid_method: string }
-  | { kind: 'card'; sale_date: string; terminal_id: string | null; card_type: 'credit' | 'debit'; installments: number };
+  | { kind: 'card'; sale_date: string; terminal_id: string | null; card_type: 'credit' | 'debit'; installments: number; brand: string | null }
+  | { kind: 'pix'; paid_at: string; paid_amount: number; terminal_id: string };
 
 type Props = {
   installment: ContractInstallment | null;
@@ -29,12 +30,14 @@ const br = (iso: string) => iso.split('-').reverse().join('/');
 export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm, onOpenTerminals }: Props) {
   const { clinicId } = useBranding();
   const { data: terminals = [] } = useTerminals(clinicId);
-  const active = terminals.filter((t) => t.active);
+  const active = terminals.filter((t) => t.active && t.kind === 'terminal');
   const [paidAt, setPaidAt] = useState(todayIso());
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('pix');
   const [terminalId, setTerminalId] = useState('');
   const [parts, setParts] = useState(1);
+  const [brand, setBrand] = useState('');
+  const [pixPlace, setPixPlace] = useState('');
 
   useEffect(() => {
     if (!installment) return;
@@ -42,6 +45,8 @@ export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm,
     setAmount(String(Number(installment.amount || 0).toFixed(2)));
     setMethod(installment.payment_method && PAYMENT_METHOD_LABELS[installment.payment_method] ? installment.payment_method : 'pix');
     setParts(Math.max(1, installment.installments_count || 1));
+    setBrand('');
+    setPixPlace('');
   }, [installment]);
   useEffect(() => { if (!terminalId && active.length === 1) setTerminalId(active[0].id); }, [active, terminalId]);
 
@@ -60,13 +65,24 @@ export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm,
   const hasTerminals = active.length > 0;
   const terminal = active.find((t) => t.id === terminalId);
   const gross = Number(cardTotal || installment?.amount || 0);
-  const preview = isCard && terminal ? cardSalePreview(terminal, method as 'credit' | 'debit', method === 'debit' ? 1 : parts, gross, paidAt) : null;
-
+  const askBrand = !!terminal && needsBrand(terminal, paidAt);
   const parsedAmount = Number(amount.replace(',', '.'));
-  const valid = isCard ? (!hasTerminals || !!terminal) && !!paidAt : !!paidAt && Number.isFinite(parsedAmount) && parsedAmount >= 0;
+
+  // Pix: contas e maquininhas com taxa de Pix. Sem nenhuma, a baixa é simples (como dinheiro).
+  const pixPlaces = terminals.filter((t) => t.active && acceptsPix(t, paidAt)).sort((a, b) => Number(b.kind === 'account') - Number(a.kind === 'account'));
+  const hasAccount = pixPlaces.some((t) => t.kind === 'account');
+  const place = pixPlace || (hasAccount || pixPlaces.length === 0 ? pixPlaces[0]?.id ?? 'direct' : 'direct');
+  const pixTerminal = method === 'pix' ? pixPlaces.find((t) => t.id === place) : undefined;
+
+  const preview = isCard && terminal && (!askBrand || brand)
+    ? salePreview(terminal, method as 'credit' | 'debit', method === 'debit' ? 1 : parts, gross, paidAt, brand)
+    : pixTerminal && parsedAmount > 0 ? salePreview(pixTerminal, 'pix', 1, parsedAmount, paidAt) : null;
+  const missingFee = isCard && !!terminal && (!askBrand || !!brand) && !preview;
+  const valid = isCard ? (!hasTerminals || !!preview) && !!paidAt : pixTerminal ? !!preview && !!paidAt : !!paidAt && Number.isFinite(parsedAmount) && parsedAmount >= 0;
 
   const confirm = () => {
-    if (isCard) onConfirm({ kind: 'card', sale_date: paidAt, terminal_id: terminal?.id ?? null, card_type: method as 'credit' | 'debit', installments: method === 'debit' ? 1 : parts });
+    if (isCard) onConfirm({ kind: 'card', sale_date: paidAt, terminal_id: terminal?.id ?? null, card_type: method as 'credit' | 'debit', installments: method === 'debit' ? 1 : parts, brand: askBrand ? brand : null });
+    else if (pixTerminal) onConfirm({ kind: 'pix', paid_at: paidAt, paid_amount: Math.round(parsedAmount * 100) / 100, terminal_id: pixTerminal.id });
     else onConfirm({ kind: 'simple', paid_at: paidAt, paid_amount: Math.round(parsedAmount * 100) / 100, paid_method: method });
   };
 
@@ -110,17 +126,21 @@ export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm,
                   <Input type="number" min={1} max={24} disabled={method === 'debit'} value={method === 'debit' ? 1 : parts} onChange={(e) => setParts(Math.max(1, Math.min(24, Number(e.target.value) || 1)))} />
                 </div>
               </div>
+              {askBrand && (
+                <div className="space-y-1">
+                  <Label htmlFor="card-brand">Bandeira</Label>
+                  <Select value={brand} onValueChange={setBrand}>
+                    <SelectTrigger id="card-brand"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                    <SelectContent>{Object.entries(BRANDS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="rounded-lg border bg-muted/40 p-3 text-sm">
                 <p>Venda no cartão de <b>{brl(gross)}</b>{method === 'credit' ? ` em ${parts}x` : ' no débito'}. Quita as parcelas em aberto desta forma de pagamento.</p>
-                {preview && (
-                  <>
-                    <p className="mt-1">Taxa da maquininha ({preview.feePct}%): − {brl(preview.fee)}</p>
-                    <p className="font-semibold text-emerald-700">A clínica recebe {brl(preview.net)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {preview.dates.length === 1 ? `Cai em ${br(preview.dates[0])}.` : `Cai em ${preview.dates.length} parcelas: ${preview.dates.map(br).join(', ')}.`}
-                    </p>
-                  </>
-                )}
+                {preview && <NetPreview preview={preview} />}
+                {missingFee && <p className="mt-1 text-red-700">Falta a taxa de {method === 'debit' ? 'débito' : `crédito em ${parts}x`} nesta maquininha.{' '}
+                  {onOpenTerminals && <button type="button" className="font-medium underline underline-offset-4" onClick={onOpenTerminals}>Cadastrar a taxa</button>}
+                </p>}
               </div>
               {!hasTerminals && (
                 <p className="text-xs text-muted-foreground">
@@ -130,10 +150,26 @@ export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm,
               )}
             </>
           ) : (
-            <div className="space-y-1">
-              <Label htmlFor="paid-amount">Valor recebido (R$)</Label>
-              <Input id="paid-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            </div>
+            <>
+              {method === 'pix' && pixPlaces.length > 0 && (
+                <div className="space-y-1">
+                  <Label htmlFor="pix-place">Onde o Pix caiu</Label>
+                  <Select value={place} onValueChange={setPixPlace}>
+                    <SelectTrigger id="pix-place"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {pixPlaces.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                      {!hasAccount && <SelectItem value="direct">Direto no banco, sem taxa</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label htmlFor="paid-amount">Valor recebido (R$)</Label>
+                <Input id="paid-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                {pixTerminal && <p className="text-xs text-muted-foreground">O valor que a paciente pagou, sem descontar a taxa.</p>}
+              </div>
+              {preview && <div className="rounded-lg border bg-muted/40 p-3 text-sm"><NetPreview preview={preview} /></div>}
+            </>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
@@ -143,5 +179,18 @@ export function RegisterPaymentDialog({ installment, saving, onClose, onConfirm,
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Taxa, valor líquido e quando o dinheiro cai. */
+function NetPreview({ preview }: { preview: { feePct: number; fee: number; net: number; dates: string[] } }) {
+  return (
+    <>
+      <p className="mt-1">Taxa ({String(preview.feePct).replace('.', ',')}%): − {brl(preview.fee)}</p>
+      <p className="font-semibold text-emerald-700">A clínica recebe {brl(preview.net)}</p>
+      <p className="text-xs text-muted-foreground">
+        {preview.dates.length === 1 ? `Cai em ${br(preview.dates[0])}.` : `Cai em ${preview.dates.length} parcelas: ${preview.dates.map(br).join(', ')}.`}
+      </p>
+    </>
   );
 }

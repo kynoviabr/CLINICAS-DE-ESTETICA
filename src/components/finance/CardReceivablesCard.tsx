@@ -70,17 +70,17 @@ export function CardReceivablesCard({ clinicId, onOpenTerminals }: { clinicId: s
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="flex items-center gap-2 font-semibold"><CreditCard className="h-4 w-4 text-primary" /> A receber das maquininhas</p>
-            <p className="text-xs text-muted-foreground">Valor líquido (já sem a taxa), na data em que a operadora deposita.</p>
+            <p className="flex items-center gap-2 font-semibold"><CreditCard className="h-4 w-4 text-primary" /> Cartão e Pix: o que cai na conta</p>
+            <p className="text-xs text-muted-foreground">Valor líquido (já sem a taxa), na data prevista.</p>
           </div>
-          <BrandButton size="sm" variant="outline" onClick={onOpenTerminals}>Maquininhas</BrandButton>
+          <BrandButton size="sm" variant="outline" onClick={onOpenTerminals}>Taxas e maquininhas</BrandButton>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-lg bg-muted/50 p-2"><p className="text-xs text-muted-foreground">Próximos 30 dias</p><p className="font-semibold">{brl(totals.next30)}</p></div>
           <div className="rounded-lg bg-muted/50 p-2"><p className="text-xs text-muted-foreground">Total a receber</p><p className="font-semibold">{brl(totals.all)}</p></div>
         </div>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma venda no cartão registrada com maquininha ainda.</p>
+          <p className="text-sm text-muted-foreground">Cadastre as taxas para ver aqui quanto você recebe de cada venda e quando.</p>
         ) : (
           <ul className="max-h-80 divide-y overflow-y-auto text-sm">
             {rows.map((r) => (
@@ -91,13 +91,13 @@ export function CardReceivablesCard({ clinicId, onOpenTerminals }: { clinicId: s
                     {r.status === 'received' && <span className="ml-2 text-xs font-normal text-emerald-700">caiu em {br(r.received_at)}</span>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {r.kind === 'reversal' ? 'Débito por estorno/contestação' : `${r.terminal_name} · ${r.card_type === 'debit' ? 'débito' : `crédito ${r.number}/${r.installments_count}`} · bruto ${brl(Number(r.gross))} · taxa ${brl(Number(r.fee_amount))}`}
+                    {r.kind === 'reversal' ? 'Débito por estorno/contestação' : `${r.terminal_name} · ${r.card_type === 'pix' ? 'Pix' : r.card_type === 'debit' ? 'débito' : `crédito ${r.number}/${r.installments_count}`} · bruto ${brl(Number(r.gross))} · taxa ${brl(Number(r.fee_amount))}`}
                     {r.contracts?.patients?.full_name ? ` · ${r.contracts.patients.full_name}` : ''}{r.contracts?.contract_number ? ` (${r.contracts.contract_number})` : ''}
                   </p>
                 </div>
                 <div className="flex gap-1">
                   {r.status === 'expected' && <BrandButton size="sm" variant="outline" onClick={() => received(r)}>Caiu na conta</BrandButton>}
-                  {r.kind === 'sale' && r.number === 1 && !reversedSales.has(r.sale_id) && (
+                  {r.kind === 'sale' && r.card_type !== 'pix' && r.number === 1 && !reversedSales.has(r.sale_id) && (
                     <BrandButton size="sm" variant="ghost" title="Estorno no cartão ou contestação" onClick={() => setReverse({ saleId: r.sale_id, label: `${r.terminal_name} · venda de ${br(r.sale_date)}` })}><Undo2 className="h-4 w-4" /></BrandButton>
                   )}
                 </div>

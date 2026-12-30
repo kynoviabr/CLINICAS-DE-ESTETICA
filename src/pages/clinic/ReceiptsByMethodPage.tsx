@@ -23,7 +23,7 @@ const ICONS: Record<string, LucideIcon> = { pix: QrCode, card: CreditCard, credi
 
 type PaidDetail = {
   id: string; paid_at: string | null; paid_amount: number | null; paid_method: string | null; payment_method: string | null;
-  installment_number: number; installments_count: number;
+  installment_number: number; installments_count: number; card_sale_id: string | null;
   contracts?: { contract_number?: string | null; patients?: { full_name?: string | null } | null } | null;
 };
 
@@ -44,17 +44,20 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
     queryFn: async () => {
       const from = `${prev}-01`;
       const to = format(endOfMonth(parseISO(`${month}-01`)), 'yyyy-MM-dd');
-      const [paidRes, openRes] = await Promise.all([
+      const [paidRes, openRes, feeRes] = await Promise.all([
         supabase.from('contract_installments')
-          .select('id, paid_at, paid_amount, paid_method, payment_method, installment_number, installments_count, contracts!inner(contract_number, patients(full_name))')
+          .select('id, paid_at, paid_amount, paid_method, payment_method, installment_number, installments_count, card_sale_id, contracts!inner(contract_number, patients(full_name))')
           .eq('clinic_id', clinicId!).eq('status', 'pago').gte('paid_at', from).lte('paid_at', to)
           .order('paid_at', { ascending: false }).limit(5000),
         supabase.from('contract_installments').select('due_date, amount, payment_method')
           .eq('clinic_id', clinicId!).eq('status', 'previsto').gte('due_date', `${month}-01`).lte('due_date', to).limit(5000),
+        supabase.from('card_receivables').select('sale_id, fee_percent, fee_amount')
+          .eq('clinic_id', clinicId!).eq('kind', 'sale').gte('sale_date', `${month}-01`).lte('sale_date', to).limit(5000),
       ]);
       if (paidRes.error) throw paidRes.error;
       if (openRes.error) throw openRes.error;
-      return { paid: paidRes.data as unknown as PaidDetail[], open: openRes.data || [] };
+      if (feeRes.error) throw feeRes.error;
+      return { paid: paidRes.data as unknown as PaidDetail[], open: openRes.data || [], fees: feeRes.data || [] };
     },
     enabled: !!clinicId,
   });
@@ -66,6 +69,9 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
   const details = (data?.paid ?? [])
     .filter((p) => p.paid_at?.slice(0, 7) === month)
     .filter((p) => !filter || methodOf(p) === filter);
+  const fees = Math.round((data?.fees ?? []).reduce((s, f) => s + Number(f.fee_amount), 0) * 100) / 100;
+  const feePct = useMemo(() => new Map((data?.fees ?? []).map((f) => [f.sale_id, Number(f.fee_percent)])), [data]);
+  const feeOf = (p: PaidDetail) => Math.round(Number(p.paid_amount || 0) * (feePct.get(p.card_sale_id ?? '') ?? 0)) / 100;
   const totalVar = variation(summary.total, summary.previousTotal);
 
   const doExport = async (kind: 'xlsx' | 'pdf') => {
@@ -90,7 +96,7 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
           },
           {
             title: 'Pagamentos do mês',
-            head: ['Data', 'Cliente', 'Contrato', 'Parcela', 'Forma', 'Valor'],
+            head: ['Data', 'Cliente', 'Contrato', 'Parcela', 'Forma', 'Valor', 'Taxa', 'Líquido'],
             rows: allDetails.map((p) => [
               p.paid_at ? format(parseISO(p.paid_at), 'dd/MM/yyyy') : '',
               p.contracts?.patients?.full_name || '',
@@ -98,8 +104,10 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
               `${p.installment_number}/${p.installments_count}`,
               paymentMethodLabel(methodOf(p)),
               Number(p.paid_amount || 0),
+              feeOf(p),
+              Number(p.paid_amount || 0) - feeOf(p),
             ]),
-            moneyColumns: [5],
+            moneyColumns: [5, 6, 7],
           },
         ],
         note: 'Recebido = parcelas pagas no mês, pela data do pagamento. A receber = parcelas previstas que ainda vencem neste mês.',
@@ -139,6 +147,7 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
             {summary.count} pagamento(s)
             {totalVar !== null && <> · <span className={totalVar >= 0 ? 'text-emerald-700' : 'text-rose-700'}>{totalVar >= 0 ? '+' : ''}{String(totalVar).replace('.', ',')}%</span> vs {monthLabel(prev).toLowerCase()}</>}
           </p>
+          {fees > 0 && <p className="mt-1 text-sm">Taxas de cartão e Pix: − {formatBRL(fees)}. Líquido: <b>{formatBRL(summary.total - fees)}</b></p>}
         </div>
         {summary.toReceive > 0 && (
           <div className="text-right">
@@ -195,7 +204,9 @@ export default function ReceiptsByMethodPage({ embedded = false }: { embedded?: 
                   <span className="text-xs text-muted-foreground"> · parcela {p.installment_number}/{p.installments_count}</span>
                 </span>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{paymentMethodLabel(methodOf(p))}</span>
-                <span className="w-28 text-right font-medium">{formatBRL(Number(p.paid_amount || 0))}</span>
+                <span className="w-28 text-right font-medium">{formatBRL(Number(p.paid_amount || 0))}
+                  {feeOf(p) > 0 && <span className="block text-xs font-normal text-muted-foreground">líquido {formatBRL(Number(p.paid_amount || 0) - feeOf(p))}</span>}
+                </span>
               </li>
             ))}
           </ul>

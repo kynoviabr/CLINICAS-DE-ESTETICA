@@ -997,9 +997,9 @@ export type Database = {
         Relationships: []
       }
       card_receivables: {
-        Row: { card_type: string; clinic_id: string; contract_id: string | null; created_at: string; created_by: string | null; expected_date: string; fee_amount: number; fee_percent: number; gross: number; id: string; installments_count: number; kind: string; net: number; number: number; reason: string | null; received_at: string | null; sale_date: string; sale_id: string; status: string; terminal_id: string | null; terminal_name: string }
-        Insert: { card_type: string; clinic_id: string; contract_id?: string | null; created_at?: string; created_by?: string | null; expected_date: string; fee_amount?: number; fee_percent?: number; gross: number; id?: string; installments_count?: number; kind?: string; net: number; number?: number; reason?: string | null; received_at?: string | null; sale_date: string; sale_id: string; status?: string; terminal_id?: string | null; terminal_name: string }
-        Update: { card_type?: string; clinic_id?: string; contract_id?: string | null; created_at?: string; created_by?: string | null; expected_date?: string; fee_amount?: number; fee_percent?: number; gross?: number; id?: string; installments_count?: number; kind?: string; net?: number; number?: number; reason?: string | null; received_at?: string | null; sale_date?: string; sale_id?: string; status?: string; terminal_id?: string | null; terminal_name?: string }
+        Row: { auto_received: boolean; brand: string | null; deposit_account_id: string | null; card_type: string; clinic_id: string; contract_id: string | null; created_at: string; created_by: string | null; expected_date: string; fee_amount: number; fee_percent: number; gross: number; id: string; installments_count: number; kind: string; net: number; number: number; reason: string | null; received_at: string | null; sale_date: string; sale_id: string; status: string; terminal_id: string | null; terminal_name: string }
+        Insert: { auto_received?: boolean; brand?: string | null; deposit_account_id?: string | null; card_type: string; clinic_id: string; contract_id?: string | null; created_at?: string; created_by?: string | null; expected_date: string; fee_amount?: number; fee_percent?: number; gross: number; id?: string; installments_count?: number; kind?: string; net: number; number?: number; reason?: string | null; received_at?: string | null; sale_date: string; sale_id: string; status?: string; terminal_id?: string | null; terminal_name: string }
+        Update: { auto_received?: boolean; brand?: string | null; deposit_account_id?: string | null; card_type?: string; clinic_id?: string; contract_id?: string | null; created_at?: string; created_by?: string | null; expected_date?: string; fee_amount?: number; fee_percent?: number; gross?: number; id?: string; installments_count?: number; kind?: string; net?: number; number?: number; reason?: string | null; received_at?: string | null; sale_date?: string; sale_id?: string; status?: string; terminal_id?: string | null; terminal_name?: string }
         Relationships: []
       }
       clinic_fiscal_settings: {
@@ -2606,10 +2606,24 @@ export type Database = {
           },
         ]
       }
+      payment_terminal_rates: {
+        Row: { brand: string; clinic_id: string; created_at: string; created_by: string | null; credit_fees: number[] | null; debit_fee: number | null; id: string; pix_fee: number | null; terminal_id: string; valid_from: string }
+        Insert: { brand?: string; clinic_id: string; created_at?: string; created_by?: string | null; credit_fees?: number[] | null; debit_fee?: number | null; id?: string; pix_fee?: number | null; terminal_id: string; valid_from: string }
+        Update: { brand?: string; clinic_id?: string; created_at?: string; created_by?: string | null; credit_fees?: number[] | null; debit_fee?: number | null; id?: string; pix_fee?: number | null; terminal_id?: string; valid_from?: string }
+        Relationships: [
+          {
+            foreignKeyName: "payment_terminal_rates_terminal_id_fkey"
+            columns: ["terminal_id"]
+            isOneToOne: false
+            referencedRelation: "payment_terminals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_terminals: {
-        Row: { active: boolean; advance_days: number; clinic_id: string; created_at: string; credit_1_fee: number; credit_2_6_fee: number; credit_7_12_fee: number; credit_mode: string; debit_days: number; debit_fee: number; id: string; name: string; updated_at: string }
-        Insert: { active?: boolean; advance_days?: number; clinic_id: string; created_at?: string; credit_1_fee?: number; credit_2_6_fee?: number; credit_7_12_fee?: number; credit_mode?: string; debit_days?: number; debit_fee?: number; id?: string; name: string; updated_at?: string }
-        Update: { active?: boolean; advance_days?: number; clinic_id?: string; created_at?: string; credit_1_fee?: number; credit_2_6_fee?: number; credit_7_12_fee?: number; credit_mode?: string; debit_days?: number; debit_fee?: number; id?: string; name?: string; updated_at?: string }
+        Row: { active: boolean; advance_days: number; clinic_id: string; created_at: string; credit_1_fee: number; credit_2_6_fee: number; credit_7_12_fee: number; credit_mode: string; debit_days: number; debit_fee: number; deposit_account_id: string | null; kind: string; pix_days: number; id: string; name: string; updated_at: string }
+        Insert: { active?: boolean; advance_days?: number; clinic_id: string; created_at?: string; credit_1_fee?: number; credit_2_6_fee?: number; credit_7_12_fee?: number; credit_mode?: string; debit_days?: number; debit_fee?: number; deposit_account_id?: string | null; kind?: string; pix_days?: number; id?: string; name: string; updated_at?: string }
+        Update: { active?: boolean; advance_days?: number; clinic_id?: string; created_at?: string; credit_1_fee?: number; credit_2_6_fee?: number; credit_7_12_fee?: number; credit_mode?: string; debit_days?: number; debit_fee?: number; deposit_account_id?: string | null; kind?: string; pix_days?: number; id?: string; name?: string; updated_at?: string }
         Relationships: []
       }
       patient_anamneses: {
@@ -5058,7 +5072,15 @@ export type Database = {
         Returns: Json
       }
       register_card_sale: {
-        Args: { p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string | null }
+        Args: { p_brand?: string | null; p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string | null }
+        Returns: string
+      }
+      register_pix_payment: {
+        Args: { p_amount: number; p_installment_id: string; p_paid_at: string; p_terminal_id: string }
+        Returns: string
+      }
+      save_payment_terminal: {
+        Args: { p_clinic_id: string; p_data: Json; p_rates?: Json | null; p_terminal_id: string | null; p_valid_from?: string | null }
         Returns: string
       }
       mark_card_receivable_received: {

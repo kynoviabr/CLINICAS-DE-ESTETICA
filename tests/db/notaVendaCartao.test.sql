@@ -41,9 +41,9 @@ SELECT pg_temp.ok((SELECT count(*) = 0 FROM public.card_receivables), 'no termin
 SELECT pg_temp.ok((SELECT count(*) = 1 AND sum(amount) = 300 AND min(card) = 3 AND bool_and(id = pg_temp.inst(1,1)) FROM pg_temp.pend()), 'one pending payment with the total');
 
 -- Com maquininha: outra venda no mesmo contrato e no mesmo dia não se mistura.
-INSERT INTO public.payment_terminals(id,clinic_id,name,credit_mode,advance_days,credit_2_6_fee) VALUES ('f0000000-0000-0000-0000-0000000ca001','20000000-0000-0000-0000-0000000ca001','Stone','advance',1,5);
+CREATE TEMP TABLE t1 AS SELECT public.save_payment_terminal('20000000-0000-0000-0000-0000000ca001',NULL,'{"name":"Stone"}','[{"brand":"all","credit_fees":[3,4,5]}]') AS id;
 SELECT pg_temp.fails($$SELECT public.register_card_sale(pg_temp.inst(2,1), NULL, 'credit', 3, current_date - 1)$$,'22023','with terminals, one must be chosen');
-SELECT public.register_card_sale(pg_temp.inst(2,1), 'f0000000-0000-0000-0000-0000000ca001', 'credit', 3, current_date - 1);
+SELECT public.register_card_sale(pg_temp.inst(2,1), (SELECT id FROM t1), 'credit', 3, current_date - 1);
 SELECT pg_temp.ok((SELECT count(*) = 2 AND sum(amount) = 600 FROM pg_temp.pend()), 'two sales, two payments');
 
 -- Boleto: cada pagamento é uma nota.
@@ -74,7 +74,7 @@ SELECT pg_temp.ok((SELECT count(*) = 3 FROM public.installment_payment_log WHERE
 SELECT pg_temp.ok((SELECT count(*) = 3 FROM public.contract_installments WHERE payment_method_id='b0000000-0000-0000-0000-0000000ca001' AND status='pago'), 'other sale untouched');
 
 -- Dinheiro que já caiu só sai por estorno.
-SELECT public.register_card_sale(pg_temp.inst(2,1), 'f0000000-0000-0000-0000-0000000ca001', 'credit', 3, current_date - 1);
+SELECT public.register_card_sale(pg_temp.inst(2,1), (SELECT id FROM t1), 'credit', 3, current_date - 1);
 SELECT public.mark_card_receivable_received((SELECT id FROM public.card_receivables WHERE status='expected'), current_date);
 SELECT pg_temp.fails($$SELECT public.correct_installment_payment(pg_temp.inst(2,1),'Baixa errada')$$,'22023','received sale needs a reversal');
 ROLLBACK;

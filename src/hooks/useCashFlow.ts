@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { paidThroughReceivable } from '@/lib/finance/terminals';
 import { supabase } from '@/integrations/supabase/client';
 import type { Movement } from '@/lib/finance/cashflow';
 
@@ -42,8 +43,8 @@ export function useCashFlow(clinicId: string | null | undefined, from: string, t
       const forecastDate = (d: string) => (d < today ? today : d);
       const inRange = (d: string) => d >= from && d <= to;
       const out: Movement[] = [];
-      // Venda registrada na maquininha entra pelo recebível (líquido), não pela parcela.
-      (paid.data || []).filter((r) => !(r.notes || '').startsWith('Cartão (')).forEach((r) =>
+      // Cartão ou Pix com maquininha ou conta escolhida entra pelo recebível (líquido), não pela parcela.
+      (paid.data || []).filter((r) => !paidThroughReceivable(r.notes)).forEach((r) =>
         out.push({ date: r.paid_at!, amount: Number(r.paid_amount || 0), realized: true, source: 'installment', label: `${name(r)} · ${r.paid_method || ''}` }));
       (open.data || []).forEach((r) => { const d = forecastDate(r.due_date!); if (inRange(d)) out.push({ date: d, amount: Number(r.amount), realized: false, source: 'installment', label: `${name(r)}${r.due_date! < today ? ' (atrasada)' : ''}` }); });
       (cardIn.data || []).forEach((r) => out.push({ date: r.received_at!, amount: Number(r.net), realized: true, source: 'card', label: r.terminal_name }));

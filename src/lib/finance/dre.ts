@@ -3,7 +3,7 @@
  *
  *   Receita (recebido no mês)
  *   (−) Devoluções a pacientes (cancelamentos e sinais devolvidos, no mês em que foram devolvidos)
- *   (−) Taxas de cartão (o que a maquininha cobrou nas vendas do mês)
+ *   (−) Taxas de cartão e Pix (o que a maquininha ou o banco cobrou nas vendas do mês)
  *   (−) Impostos
  *   = Receita líquida
  *   (−) Custo dos atendimentos: material usado + perdas (com Estoque) ou compra de material (sem Estoque)
@@ -77,7 +77,7 @@ export function buildDre(input: MonthInput, stockEnabled: boolean): { lines: Dre
   const lines: DreLine[] = [
     { key: 'received', label: 'Receita (recebido no mês)', kind: 'revenue', value: r2(input.received) },
     { key: 'refunds', label: '(−) Devoluções a pacientes', kind: 'deduction', value: refunds, negative: true },
-    { key: 'card_fees', label: '(−) Taxas de cartão', kind: 'deduction', value: cardFees, negative: true },
+    { key: 'card_fees', label: '(−) Taxas de cartão e Pix', kind: 'deduction', value: cardFees, negative: true },
     { key: 'taxes', label: '(−) Impostos', kind: 'deduction', value: taxes, negative: true },
     { key: 'net', label: '= Receita líquida', kind: 'subtotal', value: net },
   ];

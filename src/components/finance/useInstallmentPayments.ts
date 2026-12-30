@@ -30,7 +30,7 @@ export function useInstallmentPayments() {
   const [correcting, setCorrecting] = useState<ContractInstallment | null>(null);
 
   const refresh = () => {
-    ['card-receivables', 'cash-flow', 'fiscal-pending', 'simple-finance', 'finance-contract-detail', 'finance-receivables', 'finance-contracts-matrix', 'dashboard-overdue', 'dashboard-growth', 'dashboard-funnel', 'dashboard-revenue-sessions-chart']
+    ['receipts-by-method', 'dre', 'card-receivables', 'cash-flow', 'fiscal-pending', 'simple-finance', 'finance-contract-detail', 'finance-receivables', 'finance-contracts-matrix', 'dashboard-overdue', 'dashboard-growth', 'dashboard-funnel', 'dashboard-revenue-sessions-chart']
       .forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
   };
 
@@ -40,7 +40,14 @@ export function useInstallmentPayments() {
       if (payment.kind === 'card') {
         const { error } = await supabase.rpc('register_card_sale', {
           p_installment_id: paying.id, p_terminal_id: payment.terminal_id, p_card_type: payment.card_type,
-          p_installments: payment.installments, p_sale_date: payment.sale_date,
+          p_installments: payment.installments, p_sale_date: payment.sale_date, p_brand: payment.brand,
+        });
+        if (error) throw error;
+        return;
+      }
+      if (payment.kind === 'pix') {
+        const { error } = await supabase.rpc('register_pix_payment', {
+          p_installment_id: paying.id, p_terminal_id: payment.terminal_id, p_amount: payment.paid_amount, p_paid_at: payment.paid_at,
         });
         if (error) throw error;
         return;
