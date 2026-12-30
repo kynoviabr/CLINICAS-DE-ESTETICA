@@ -30,11 +30,10 @@ export function formatServiceCode(value: string | null | undefined): string {
   return d ? `${d.slice(0, 2)}.${d.slice(2, 4)}.${d.slice(4)}` : '';
 }
 
-/** Descrição sugerida: genérica de propósito, sem nome de procedimento nem dado de saúde. */
-export function invoiceDescription(base: string, p: Pick<PendingPayment, 'contract_number' | 'installment_number' | 'installments_count'>): string {
+/** Descrição sugerida: genérica de propósito, sem nome de procedimento, dado de saúde nem parcela. */
+export function invoiceDescription(base: string, p: Pick<PendingPayment, 'contract_number'>): string {
   const parts = [base.trim() || 'Serviços de estética'];
   if (p.contract_number) parts.push(`Contrato ${p.contract_number}`);
-  if (p.installments_count > 1) parts.push(`Parcela ${p.installment_number} de ${p.installments_count}`);
   return parts.join('. ');
 }
 

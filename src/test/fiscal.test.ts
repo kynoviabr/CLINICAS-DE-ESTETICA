@@ -9,9 +9,9 @@ describe('nota fiscal na tela', () => {
     expect(formatServiceCode('060200')).toBe('06.02.00');
     expect(formatServiceCode(null)).toBe('');
   });
-  it('descrição genérica, com contrato e parcela', () => {
-    expect(invoiceDescription('Serviços de estética', { contract_number: 'CT-1', installment_number: 2, installments_count: 3 })).toBe('Serviços de estética. Contrato CT-1. Parcela 2 de 3');
-    expect(invoiceDescription(' ', { contract_number: null, installment_number: 1, installments_count: 1 })).toBe('Serviços de estética');
+  it('descrição genérica, com o contrato e sem a parcela', () => {
+    expect(invoiceDescription('Serviços de estética', { contract_number: 'CT-1' })).toBe('Serviços de estética. Contrato CT-1');
+    expect(invoiceDescription(' ', { contract_number: null })).toBe('Serviços de estética');
   });
   it('diz o que falta', () => {
     expect(missingForInvoice({ taker_name: 'Lia', taker_cpf: '11144477735' })).toEqual([]);

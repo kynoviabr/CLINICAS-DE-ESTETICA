@@ -132,6 +132,7 @@ export function FiscalSettingsTab() {
             <div className="space-y-1.5">
               <Label htmlFor="nf-desc-default">Descrição que sai na nota</Label>
               <Input id="nf-desc-default" maxLength={300} value={form.service_description} onChange={(e) => set('service_description', e.target.value)} />
+              <p className="text-xs text-muted-foreground">O número do contrato entra no fim. Ex.: {form.service_description.trim() || 'Serviços de estética'}. Contrato CT-20261124-8992</p>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">CNPJ, regime e inscrição municipal que valem na nota são os cadastrados no emissor. Aqui eles ficam para consulta.</p>
