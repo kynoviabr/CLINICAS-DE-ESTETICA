@@ -1,3 +1,4 @@
+import { itemTotal, nameWithUnits } from '@/lib/proposals/units';
 import { PUBLIC_FALLBACK_COLOR } from '@/lib/brand/colors';
 import { useEffect, useState } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -65,6 +66,8 @@ interface PublicProposalData {
     quantity: number;
     unit_price: number;
     num_sessions: number | null;
+    units_per_session?: number | null;
+    unit_label?: string | null;
   }>;
   acceptance: { accepted_at: string; signer_name: string } | null;
   identity_check: IdentityCheck;
@@ -179,7 +182,7 @@ export default function PublicProposalPage() {
       date: new Date(proposal.created_at),
       validUntil: proposal.valid_until,
       clientName: patient?.full_name || '—',
-      items: items.map((i) => ({ treatment_id: i.treatment_id, name: i.treatment_name || '—', quantity: i.quantity, unit_price: Number(i.unit_price), min_price: null })),
+      items: items.map((i) => ({ treatment_id: i.treatment_id, name: i.treatment_name || '—', quantity: i.quantity, unit_price: Number(i.unit_price), min_price: null, units_per_session: i.units_per_session, unit_label: i.unit_label })),
       total: finalTotal,
       standardTotal,
       discountAmount: Number(proposal.discount_amount || 0),
@@ -281,7 +284,7 @@ export default function PublicProposalPage() {
               <div key={item.id || idx} className="p-4 sm:p-5 flex items-start justify-between gap-3 hover:bg-slate-50/50 transition-colors">
                 <div className="space-y-1 flex-1">
                   <h3 className="font-semibold text-sm sm:text-base text-slate-900">
-                    {item.treatment_name}
+                    {nameWithUnits(item.treatment_name, item, item.num_sessions ?? 1)}
                   </h3>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
@@ -292,13 +295,13 @@ export default function PublicProposalPage() {
                         {item.num_sessions} sessões incluídas
                       </span>
                     )}
-                    <span>Valor unitário: {formatBRL(Number(item.unit_price))}</span>
+                    <span>{item.units_per_session != null ? `Valor por ${item.unit_label || 'ml'}` : 'Valor unitário'}: {formatBRL(Number(item.unit_price))}</span>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
                   <span className="text-sm sm:text-base font-bold text-slate-900">
-                    {formatBRL(Number(item.unit_price) * item.quantity)}
+                    {formatBRL(itemTotal({ ...item, unit_price: Number(item.unit_price) }))}
                   </span>
                 </div>
               </div>

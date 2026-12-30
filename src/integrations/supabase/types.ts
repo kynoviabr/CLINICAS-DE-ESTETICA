@@ -1848,6 +1848,7 @@ export type Database = {
       }
       cost_items: {
         Row: {
+          requires_lot: boolean
           auto_include: boolean
           brand: string | null
           auto_quantity: number
@@ -1863,6 +1864,7 @@ export type Database = {
           unit_cost: number
         }
         Insert: {
+          requires_lot?: boolean
           auto_include?: boolean
           brand?: string | null
           auto_quantity?: number
@@ -1878,6 +1880,7 @@ export type Database = {
           unit_cost?: number
         }
         Update: {
+          requires_lot?: boolean
           auto_include?: boolean
           brand?: string | null
           auto_quantity?: number
@@ -3173,6 +3176,8 @@ export type Database = {
       }
       proposal_items: {
         Row: {
+          unit_label: string | null
+          units_per_session: number | null
           created_at: string
           id: string
           proposal_id: string
@@ -3182,6 +3187,8 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          unit_label?: string | null
+          units_per_session?: number | null
           created_at?: string
           id?: string
           proposal_id: string
@@ -3191,6 +3198,8 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          unit_label?: string | null
+          units_per_session?: number | null
           created_at?: string
           id?: string
           proposal_id?: string
@@ -3796,6 +3805,11 @@ export type Database = {
       }
       session_records: {
         Row: {
+          contract_id: string | null
+          extra_reason: string | null
+          is_touchup: boolean
+          units_applied: number | null
+          units_approved: number | null
           appointment_id: string | null
           clinic_id: string
           created_at: string
@@ -3812,6 +3826,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contract_id?: string | null
+          extra_reason?: string | null
+          is_touchup?: boolean
+          units_applied?: number | null
+          units_approved?: number | null
           appointment_id?: string | null
           clinic_id: string
           created_at?: string
@@ -3828,6 +3847,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contract_id?: string | null
+          extra_reason?: string | null
+          is_touchup?: boolean
+          units_applied?: number | null
+          units_approved?: number | null
           appointment_id?: string | null
           clinic_id?: string
           created_at?: string
@@ -4182,6 +4206,8 @@ export type Database = {
       }
       treatments: {
         Row: {
+          unit_cost_item_id: string | null
+          unit_label: string
           aftercare_text: string | null
           survey_days: number | null
           category: string | null
@@ -4207,6 +4233,8 @@ export type Database = {
           requires_evaluation: boolean
         }
         Insert: {
+          unit_cost_item_id?: string | null
+          unit_label?: string
           aftercare_text?: string | null
           survey_days?: number | null
           category?: string | null
@@ -4232,6 +4260,8 @@ export type Database = {
           requires_evaluation?: boolean
         }
         Update: {
+          unit_cost_item_id?: string | null
+          unit_label?: string
           aftercare_text?: string | null
           survey_days?: number | null
           category?: string | null
@@ -5210,6 +5240,14 @@ export type Database = {
       crm_origin_report: {
         Args: { p_from: string; p_to: string }
         Returns: { source: string; new_count: number; talked: number; scheduling: number; scheduled: number; attended: number; won: number; won_amount: number; lost: number }[]
+      }
+      attendance_prefill: {
+        Args: { p_appointment_id: string | null; p_patient_id?: string | null; p_treatment_id?: string | null; p_touchup?: boolean }
+        Returns: Json
+      }
+      attendance_close: {
+        Args: { p_session_id: string; p_appointment_id: string | null; p_patient_id: string | null; p_treatment_id: string | null; p_materials: Json; p_units_applied?: number | null; p_touchup?: boolean; p_extra_reason?: string | null; p_notes?: string | null }
+        Returns: Json
       }
       aftercare_prepare: {
         Args: { p_appointment_id: string }

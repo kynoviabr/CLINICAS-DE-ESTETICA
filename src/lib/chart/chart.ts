@@ -22,7 +22,7 @@ export type ChartItem =
   | (Base & { kind: 'note'; id: string; author: string; imported: boolean; body: string | null; procedures: ChartProcedure[];
       appointment_id: string | null; corrects_id: string | null; corrects_at: string | null; corrected_at: string | null;
       hidden_at: string | null; hidden_reason: string | null })
-  | (Base & { kind: 'session'; id: string; session_number: number; total_sessions: number; treatment: string | null;
+  | (Base & { kind: 'session'; id: string; is_touchup?: boolean; session_number: number; total_sessions: number; treatment: string | null;
       notes: string | null; products_used: string | null; observations: string | null })
   | (Base & { kind: 'metric'; id: string; metric_type: string; value: number; unit: string; notes: string | null })
   | (Base & { kind: 'anamnese'; id: string; name: string })

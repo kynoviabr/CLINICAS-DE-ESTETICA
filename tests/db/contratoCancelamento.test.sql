@@ -23,7 +23,7 @@ INSERT INTO public.proposal_items(proposal_id,treatment_id,quantity,unit_price,s
   ('90000000-0000-0000-0000-0000000000f6','e0000000-0000-0000-0000-0000000000f5',1,1000,1000);
 INSERT INTO public.contracts(id,clinic_id,patient_id,proposal_id,contract_number,template_snapshot_html,process_status,status,created_at) VALUES
   ('c0000000-0000-0000-0000-0000000000f5','20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','90000000-0000-0000-0000-0000000000f5','C-C5','<p>x</p>','confirmed','active',now()-interval '30 days'),
-  ('c0000000-0000-0000-0000-0000000000f6','20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','90000000-0000-0000-0000-0000000000f6','C-C6','<p>x</p>','confirmed','active',now()-interval '30 days');
+  ('c0000000-0000-0000-0000-0000000000f6','20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','90000000-0000-0000-0000-0000000000f6','C-C6','<p>x</p>','confirmed','active',now()-interval '29 days');
 INSERT INTO public.contract_payment_plans(id,clinic_id,contract_id,patient_id,total_contract_value,total_predicted_value) VALUES
   ('a0000000-0000-0000-0000-0000000000f5','20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5',1000,1000),
   ('a0000000-0000-0000-0000-0000000000f6','20000000-0000-0000-0000-0000000000f5','c0000000-0000-0000-0000-0000000000f6','70000000-0000-0000-0000-0000000000f5',1000,1000);
@@ -62,13 +62,14 @@ SET LOCAL ROLE authenticated;
 SELECT public.mark_contract_refund_paid((SELECT id FROM public.contract_refunds WHERE contract_id='c0000000-0000-0000-0000-0000000000f5'), 'pix', current_date, 'Pix enviado');
 SELECT pg_temp.assert_true((SELECT status = 'paid' AND paid_method = 'pix' AND paid_by = '10000000-0000-0000-0000-0000000000f5' FROM public.contract_refunds WHERE contract_id='c0000000-0000-0000-0000-0000000000f5'), 'refund registered as paid');
 
--- C6: fez mais do que pagou -> deve a diferença.
+-- C6: fez mais do que pagou -> deve a diferença. As 2 sessões do C5 não contam aqui: cada sessão pertence a um contrato só.
 UPDATE pg_temp.lk SET token = token; -- noop
 RESET ROLE;
 INSERT INTO public.session_records(clinic_id,patient_id,treatment_id,performed_at,session_number,total_sessions)
-SELECT '20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','e0000000-0000-0000-0000-0000000000f5', now()-interval '1 hour'*g, g, 10 FROM generate_series(1,3) g;
+SELECT '20000000-0000-0000-0000-0000000000f5','70000000-0000-0000-0000-0000000000f5','e0000000-0000-0000-0000-0000000000f5', now()-interval '1 hour'*g, g, 10 FROM generate_series(1,5) g;
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE am2 AS SELECT public.propose_contract_cancellation('c0000000-0000-0000-0000-0000000000f6',10,'Desistência da paciente') AS id;
+SELECT pg_temp.assert_true((SELECT (public.contract_cancellation_preview('c0000000-0000-0000-0000-0000000000f5')->>'used_value')::numeric = 200), 'sessions of one contract do not count in the other');
 SELECT pg_temp.assert_true((SELECT (changes->>'due')::numeric = 450 AND (changes->>'refund')::numeric = 0 FROM public.contract_amendments WHERE id=(SELECT id FROM am2)), 'patient owes 450');
 CREATE TEMP TABLE lk2 AS SELECT public.create_amendment_link((SELECT id FROM am2)) ->> 'token' AS token;
 GRANT SELECT ON lk2 TO anon;

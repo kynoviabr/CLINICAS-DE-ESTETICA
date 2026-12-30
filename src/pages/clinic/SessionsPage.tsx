@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AttendanceDialog } from '@/components/attendance/AttendanceDialog';
 import { AnamneseAlertBanner } from '@/components/anamnese/AnamneseAlertBanner';
 import {
   AlertTriangle,
@@ -24,15 +25,6 @@ import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import type { Database } from '@/integrations/supabase/types';
 import { useSessionsPage } from './sessions/useSessionsPage';
-
-type SessionForm = {
-  appointment_id: string;
-  patient_id: string;
-  treatment_id: string;
-  notes: string;
-  products_used: string;
-  observations: string;
-};
 
 type SessionRecordRow = Database['public']['Tables']['session_records']['Row'] & {
   patients?: { full_name?: string | null; dissatisfaction_flag?: boolean | null; dissatisfaction_level?: string | null } | null;
@@ -86,7 +78,10 @@ export default function SessionsPage() {
     manualTreatmentOptions,
     currentFlowSummary,
     getProfessionalLabel,
-    createMutation,
+    clinicId,
+    attendanceTarget,
+    setAttendanceTarget,
+    continueToAttendance,
     plannerMutation,
     openDialog,
     registerFromSummary,
@@ -286,7 +281,7 @@ export default function SessionsPage() {
                           {session.appointment_id && <BrandBadge status={'scheduled' as BadgeStatus} />}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {session.treatments?.name || 'Tratamento não informado'} · Sessão {session.session_number}/{session.total_sessions}
+                          {session.treatments?.name || 'Tratamento não informado'} · {session.is_touchup ? 'Retoque' : `Sessão ${session.session_number}/${session.total_sessions}`}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Realizada em {format(new Date(session.performed_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
@@ -317,7 +312,7 @@ export default function SessionsPage() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              createMutation.mutate();
+              continueToAttendance();
             }}
             className="space-y-4 mt-4"
           >
@@ -423,30 +418,6 @@ export default function SessionsPage() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label>Notas do procedimento</Label>
-              <Textarea
-                value={form.notes}
-                onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-                rows={3}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Produtos utilizados</Label>
-              <Input
-                value={form.products_used}
-                onChange={(event) => setForm((current) => ({ ...current, products_used: event.target.value }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Observações / recomendações</Label>
-              <Textarea
-                value={form.observations}
-                onChange={(event) => setForm((current) => ({ ...current, observations: event.target.value }))}
-                rows={2}
-              />
-            </div>
-
             <div className="flex gap-3 pt-2">
               <BrandButton type="button" variant="outline" onClick={() => setDialogOpen(false)} className="flex-1">
                 Cancelar
@@ -454,14 +425,16 @@ export default function SessionsPage() {
               <BrandButton
                 type="submit"
                 className="flex-1"
-                disabled={createMutation.isPending || (!selectedPatientId && !form.patient_id)}
+                disabled={!selectedPatientId && !form.patient_id}
               >
-                {createMutation.isPending ? 'Salvando...' : 'Registrar sessão'}
+                Continuar
               </BrandButton>
             </div>
           </form>
         </DialogContent>
       </Dialog>
+
+      <AttendanceDialog target={attendanceTarget} clinicId={clinicId} onClose={() => setAttendanceTarget(null)} />
 
       <Dialog open={plannerOpen} onOpenChange={setPlannerOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

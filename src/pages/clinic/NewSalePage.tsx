@@ -1,3 +1,5 @@
+import { itemTotal, unitsForTreatment } from '@/lib/proposals/units';
+import { UnitsInput } from '@/components/proposals/UnitsInput';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +36,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatPhone } from '@/lib/patients/validation';
 
 type PatientOption = { id: string; full_name: string; phone: string | null; email: string | null; cpf: string | null };
-type TreatmentOption = { id: string; name: string; price: number; default_price: number | null; min_price: number | null; num_sessions: number };
+type TreatmentOption = { id: string; name: string; price: number; default_price: number | null; min_price: number | null; num_sessions: number; unit_cost_item_id: string | null; unit_label: string | null };
 type Customer =
   | { kind: 'patient'; id: string; name: string; phone: string | null; email: string | null }
   | { kind: 'lead'; lead: LeadForSale; name: string; phone: string | null; email: string | null };
@@ -102,7 +104,7 @@ export default function NewSalePage() {
   const { data: treatments = [] } = useQuery({
     queryKey: ['sale-treatments', clinicId],
     queryFn: async () => {
-      const { data, error } = await supabase.from('treatments').select('id, name, price, default_price, min_price, num_sessions')
+      const { data, error } = await supabase.from('treatments').select('id, name, price, default_price, min_price, num_sessions, unit_cost_item_id, unit_label')
         .eq('clinic_id', clinicId!).eq('is_active', true).order('name');
       if (error) throw error;
       return (data || []) as TreatmentOption[];
@@ -161,8 +163,8 @@ export default function NewSalePage() {
     if (!t) return;
     setItems((cur) => {
       const existing = cur.find((i) => i.treatment_id === id);
-      if (existing) return cur.map((i) => (i.treatment_id === id ? { ...i, quantity: i.quantity + 1 } : i));
-      return [...cur, { treatment_id: t.id, name: t.name, quantity: 1, unit_price: Number(t.default_price ?? t.price), min_price: t.min_price, num_sessions: t.num_sessions }];
+      if (existing) return cur.map((i) => (i.treatment_id !== id ? i : i.units_per_session != null ? { ...i, units_per_session: i.units_per_session + 1 } : { ...i, quantity: i.quantity + 1 }));
+      return [...cur, { treatment_id: t.id, name: t.name, quantity: 1, unit_price: Number(t.default_price ?? t.price), min_price: t.min_price, num_sessions: t.num_sessions, ...unitsForTreatment(t) }];
     });
     setTreatmentToAdd('');
   };
@@ -346,7 +348,7 @@ export default function NewSalePage() {
                 <SelectTrigger aria-label="Adicionar tratamento"><SelectValue placeholder={treatments.length ? 'Adicionar tratamento' : 'Nenhum tratamento cadastrado'} /></SelectTrigger>
                 <SelectContent>
                   {treatments.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name} · {formatBRL(Number(t.default_price ?? t.price))}{t.num_sessions > 1 ? ` · ${t.num_sessions} sessões` : ''}</SelectItem>
+                    <SelectItem key={t.id} value={t.id}>{t.name} · {formatBRL(Number(t.default_price ?? t.price))}{t.unit_cost_item_id ? `/${t.unit_label || 'ml'}` : ''}{t.num_sessions > 1 ? ` · ${t.num_sessions} sessões` : ''}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -358,6 +360,13 @@ export default function NewSalePage() {
                       <li key={item.treatment_id} className="grid grid-cols-[minmax(0,1fr)_64px_110px_auto_auto] items-center gap-2 p-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium" title={item.name}>{item.name}</p>
+                          {item.units_per_session != null && (
+                            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                              <UnitsInput className="w-24" value={item.units_per_session} unit={item.unit_label || 'ml'} label={`Quantidade por sessão de ${item.name}`}
+                                onChange={(units) => setItems((cur) => cur.map((i) => (i.treatment_id === item.treatment_id ? { ...i, units_per_session: units } : i)))} />
+                              <span>{formatBRL(itemTotal(item))}</span>
+                            </div>
+                          )}
                           {low && <p className="flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />Abaixo do mínimo ({formatBRL(Number(item.min_price))})</p>}
                         </div>
                         <Input type="number" min={1} aria-label={`Quantidade de ${item.name}`} value={item.quantity}

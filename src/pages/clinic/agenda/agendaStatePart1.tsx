@@ -208,6 +208,7 @@ export function useAgendaStatePart1() {
       const { data, error } = await supabase
         .from('session_records')
         .select('patient_id, treatment_id')
+        .eq('is_touchup', false)
         .eq('clinic_id', clinicId!);
       if (error) throw error;
       return (data || []) as SessionRecordLite[];

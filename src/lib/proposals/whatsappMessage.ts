@@ -1,11 +1,12 @@
 // Mensagem da proposta para o WhatsApp: curta, organizada e com um link só (ver e aprovar).
 import { formatBRL } from './sale';
+import { itemTotal, nameWithUnits, type UnitFields } from './units';
 
 export type ProposalMessageInput = {
   clientName: string;
   clinicName?: string | null;
   number: string;
-  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+  items: Array<UnitFields & { name: string; quantity: number; unitPrice: number }>;
   standardTotal: number;
   finalTotal: number;
   discountAmount?: number;
@@ -25,7 +26,7 @@ export function proposalWhatsAppMessage(p: ProposalMessageInput) {
   lines.push('*Tratamentos*');
   for (const i of p.items) {
     const qty = i.quantity > 1 ? ` (${i.quantity}x)` : '';
-    lines.push(`• ${i.name}${qty}: ${formatBRL(i.unitPrice * i.quantity)}`);
+    lines.push(`• ${nameWithUnits(i.name, i)}${qty}: ${formatBRL(itemTotal({ ...i, unit_price: i.unitPrice }))}`);
   }
   lines.push('');
   if ((p.discountAmount || 0) > 0) {

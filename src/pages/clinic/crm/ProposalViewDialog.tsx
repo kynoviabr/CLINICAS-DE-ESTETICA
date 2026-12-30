@@ -1,3 +1,4 @@
+import { itemTotal, nameWithUnits } from '@/lib/proposals/units';
 import { FileText } from 'lucide-react';
 import { BrandButton } from '@/components/ui/brand-button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -45,10 +46,10 @@ export function ProposalViewDialog({ ctx }: { ctx: CrmPageController }) {
                   <tbody>
                     {(proposalViewDialog.items || []).map((item, index) => (
                       <tr key={item.id || `${item.treatment_id}-${index}`} className="border-t">
-                        <td className="px-3 py-2">{item.treatments?.name || treatmentMap[item.treatment_id] || 'Tratamento'}</td>
+                        <td className="px-3 py-2">{nameWithUnits(item.treatments?.name || treatmentMap[item.treatment_id] || 'Tratamento', item)}</td>
                         <td className="px-3 py-2 text-center">{item.quantity}</td>
                         <td className="px-3 py-2 text-right">R$ {Number(item.unit_price || 0).toFixed(2)}</td>
-                        <td className="px-3 py-2 text-right font-medium">R$ {Number(item.subtotal || item.quantity * item.unit_price || 0).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-right font-medium">R$ {Number(item.subtotal || itemTotal(item)).toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>

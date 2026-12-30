@@ -1,3 +1,4 @@
+import { safeInternalPath } from '@/lib/security/safePath';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function MfaPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get('next') || '/clinic';
+  const next = safeInternalPath(params.get('next'));
   const [mode, setMode] = useState<'loading' | 'enroll' | 'challenge'>('loading');
   const [factorId, setFactorId] = useState('');
   const [qr, setQr] = useState('');

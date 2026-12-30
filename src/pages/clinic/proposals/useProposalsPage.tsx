@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useBranding } from '@/contexts/BrandingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { itemTotal, unitsForTreatment, type UnitFields } from '@/lib/proposals/units';
 import { createProposalLink } from '@/lib/proposals/publicLink';
 import { format } from 'date-fns';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -35,7 +36,7 @@ export type SendPrep = {
 };
 
 
-interface ProposalItem {
+interface ProposalItem extends UnitFields {
   treatment_id: string;
   quantity: number;
   unit_price: number;
@@ -48,7 +49,7 @@ type ProposalRow = Database['public']['Tables']['proposals']['Row'];
 type ProposalInsert = Database['public']['Tables']['proposals']['Insert'];
 type ProposalItemRow = Database['public']['Tables']['proposal_items']['Row'];
 type PatientLite = Pick<Database['public']['Tables']['patients']['Row'], 'id' | 'full_name' | 'payer_id' | 'is_self_payer' | 'phone'>;
-type TreatmentLite = Pick<Database['public']['Tables']['treatments']['Row'], 'id' | 'name' | 'price' | 'min_price' | 'default_price'>;
+type TreatmentLite = Pick<Database['public']['Tables']['treatments']['Row'], 'id' | 'name' | 'price' | 'min_price' | 'default_price' | 'unit_cost_item_id' | 'unit_label'>;
 type LeadLite = Pick<Database['public']['Tables']['leads']['Row'], 'id' | 'full_name' | 'kanban_stage' | 'patient_id' | 'proposal_id'>;
 export type ProposalWithPatient = ProposalRow & { patients?: { full_name?: string | null; cpf?: string | null } | null };
 type ProposalItemWithTreatment = ProposalItemRow & { treatments?: { name?: string | null } | null };
@@ -128,7 +129,7 @@ export function useProposalsPage() {
   const { data: treatments = [] } = useQuery({
     queryKey: ['treatments-list', clinicId],
     queryFn: async () => {
-      const { data } = await supabase.from('treatments').select('id, name, price, min_price, default_price').eq('clinic_id', clinicId!).eq('is_active', true).order('name');
+      const { data } = await supabase.from('treatments').select('id, name, price, min_price, default_price, unit_cost_item_id, unit_label').eq('clinic_id', clinicId!).eq('is_active', true).order('name');
       return ((data || []) as TreatmentLite[]);
     },
     enabled: !!clinicId,
@@ -159,7 +160,7 @@ export function useProposalsPage() {
     enabled: !!clinicId && !!prefillLeadId,
   });
 
-  const standardTotal = items.reduce((s, i) => s + i.quantity * i.unit_price, 0);
+  const standardTotal = items.reduce((s, i) => s + itemTotal(i), 0);
   const numDiscountValue = parseFloat(discountValue.replace(',', '.')) || 0;
   let discountAmount = 0;
   let discountPercent = 0;
@@ -321,7 +322,9 @@ export function useProposalsPage() {
               treatment_id: i.treatment_id,
               quantity: i.quantity,
               unit_price: i.unit_price,
-              subtotal: i.quantity * i.unit_price,
+              units_per_session: i.units_per_session ?? null,
+              unit_label: i.unit_label ?? null,
+              subtotal: itemTotal(i),
             }))
           );
           if (ie) throw ie;
@@ -349,7 +352,9 @@ export function useProposalsPage() {
               treatment_id: i.treatment_id,
               quantity: i.quantity,
               unit_price: i.unit_price,
-              subtotal: i.quantity * i.unit_price,
+              units_per_session: i.units_per_session ?? null,
+              unit_label: i.unit_label ?? null,
+              subtotal: itemTotal(i),
             }))
           );
           if (ie) throw ie;
@@ -428,7 +433,7 @@ export function useProposalsPage() {
   const addTreatmentItem = () => {
     if (treatments.length > 0) {
       const t = treatments[0];
-      setItems([...items, { treatment_id: t.id, quantity: 1, unit_price: Number(t.default_price || t.price) }]);
+      setItems([...items, { treatment_id: t.id, quantity: 1, unit_price: Number(t.default_price || t.price), ...unitsForTreatment(t) }]);
     }
   };
 
@@ -440,6 +445,7 @@ export function useProposalsPage() {
       unit_price: combo.promotional_price
         ? Number(combo.promotional_price) / comboItems.length
         : Number(ci.treatments?.price || 0),
+      ...unitsForTreatment(treatments.find((t) => t.id === (ci.treatments?.id || ci.treatment_id))),
       is_combo: true,
       combo_id: combo.id,
     }));
@@ -491,6 +497,8 @@ export function useProposalsPage() {
       treatment_id: pi.treatment_id,
       quantity: pi.quantity,
       unit_price: Number(pi.unit_price),
+      units_per_session: pi.units_per_session,
+      unit_label: pi.unit_label,
     })));
     setDialogOpen(true);
   };
@@ -517,7 +525,7 @@ export function useProposalsPage() {
       clientPhone: patient?.phone ?? null,
       items: printItems.map((i) => ({
         treatment_id: i.treatment_id, name: i.treatments?.name || '—', quantity: i.quantity,
-        unit_price: Number(i.unit_price), min_price: null,
+        unit_price: Number(i.unit_price), min_price: null, units_per_session: i.units_per_session, unit_label: i.unit_label,
       })),
       total: Number(proposal.final_amount),
       standardTotal: Number(proposal.total_amount || proposal.final_amount),
@@ -574,6 +582,8 @@ export function useProposalsPage() {
           quantity: i.quantity,
           unit_price: Number(i.unit_price),
           min_price: null,
+          units_per_session: i.units_per_session,
+          unit_label: i.unit_label,
         })),
         total: Number(proposal.final_amount),
         standardTotal: Number(proposal.total_amount || proposal.final_amount),
@@ -592,7 +602,7 @@ export function useProposalsPage() {
         clientName,
         clinicName,
         number: proposal.proposal_number,
-        items: printItems.map((i) => ({ name: i.treatments?.name || 'Tratamento', quantity: i.quantity, unitPrice: Number(i.unit_price) })),
+        items: printItems.map((i) => ({ name: i.treatments?.name || 'Tratamento', quantity: i.quantity, unitPrice: Number(i.unit_price), units_per_session: i.units_per_session, unit_label: i.unit_label })),
         standardTotal: Number(proposal.total_amount || proposal.final_amount),
         finalTotal: Number(proposal.final_amount),
         discountAmount: Number(proposal.discount_amount || 0),

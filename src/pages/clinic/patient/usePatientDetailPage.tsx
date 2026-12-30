@@ -139,7 +139,7 @@ export function usePatientDetailPage() {
   const { data: sessions = [] } = useQuery({
     queryKey: ['patient-sessions', id],
     queryFn: async () => {
-      const { data } = await supabase.from('session_records').select('*, treatments(name)')
+      const { data } = await supabase.from('session_records').select('*, treatments(name, unit_label)')
         .eq('patient_id', id!).order('performed_at', { ascending: false }).limit(20);
       return data || [];
     },

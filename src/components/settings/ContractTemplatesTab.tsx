@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '@/lib/security/sanitizeDocument';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -308,7 +309,7 @@ export default function ContractTemplatesTab() {
               <Button variant="ghost" size="icon" onClick={() => setPreviewHtml(null)}>X</Button>
             </div>
             <div className="p-8 overflow-y-auto bg-gray-100 flex-1">
-              <div className="bg-white mx-auto shadow-md max-w-3xl min-h-[800px] p-10 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: previewHtml }}></div>
+              <div className="bg-white mx-auto shadow-md max-w-3xl min-h-[800px] p-10 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }}></div>
             </div>
           </div>
         </div>

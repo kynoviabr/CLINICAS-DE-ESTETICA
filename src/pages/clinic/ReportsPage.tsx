@@ -92,21 +92,24 @@ export default function ReportsPage() {
       let items: ProposalItemRow[] = [];
       if (proposalIds.length > 0) {
         const { data } = await supabase.from('proposal_items')
-          .select('*, treatments(name, id)')
+          .select('*, treatments(name, id, unit_cost_item_id)')
           .in('proposal_id', proposalIds);
         items = data || [];
       }
 
       // Cost data for margin (admin only)
       const costMap: Record<string, number> = {};
+      // Parte do custo que acompanha a quantidade vendida (ex.: ácido hialurônico por ml).
+      const unitCostMap: Record<string, number> = {};
       if (isAdmin) {
         const { data: costItems } = await supabase.from('treatment_cost_items')
-          .select('treatment_id, quantity, cost_items(unit_cost)');
+          .select('treatment_id, cost_item_id, quantity, cost_items(unit_cost), treatments(unit_cost_item_id)');
         const ci = costItems || [];
         ci.forEach((c) => {
           const tid = c.treatment_id;
           const cost = Number(c.quantity) * Number(c.cost_items?.unit_cost || 0);
-          costMap[tid] = (costMap[tid] || 0) + cost;
+          const target = c.treatments?.unit_cost_item_id === c.cost_item_id ? unitCostMap : costMap;
+          target[tid] = (target[tid] || 0) + cost;
         });
       }
 
@@ -115,7 +118,7 @@ export default function ReportsPage() {
       const { data: goals } = await supabase.from('sales_goals')
         .select('*').eq('clinic_id', clinicId!);
 
-      return { proposals: proposals || [], items, costMap, goals: goals || [] };
+      return { proposals: proposals || [], items, costMap, unitCostMap, goals: goals || [] };
     },
     enabled: !!clinicId,
   });
@@ -186,7 +189,7 @@ export default function ReportsPage() {
       if (!byTreatment[tid]) byTreatment[tid] = { name, units: 0, revenue: 0, cost: 0 };
       byTreatment[tid].units += item.quantity;
       byTreatment[tid].revenue += Number(item.subtotal || 0);
-      const unitCost = salesReport.costMap[tid] || 0;
+      const unitCost = (salesReport.costMap[tid] || 0) + (salesReport.unitCostMap[tid] || 0) * Math.ceil(Number(item.units_per_session ?? 1));
       byTreatment[tid].cost += unitCost * item.quantity;
     });
     const rows = Object.values(byTreatment).sort((a, b) => {

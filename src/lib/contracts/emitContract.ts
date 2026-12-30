@@ -8,6 +8,7 @@ import { describeDueDates, describePaymentMethods } from '@/lib/documents/contra
 import { buildContractPaymentNotes, upsertContractFinancialForecast } from '@/lib/contractFinance';
 import { contractIssuanceKey, replacementNoteHtml } from '@/lib/contracts/reissue';
 import { advanceDetailsText, withAdvance, type CreditDeposit } from '@/lib/finance/deposit';
+import { nameWithUnits, type UnitFields } from '@/lib/proposals/units';
 import { formatCpf, formatPatientAddress } from '@/lib/patients/validation';
 import { paymentConditionLabels, type PaymentCondition, type PaymentConfig, type PaymentMethod } from '@/components/contracts/ContractPaymentConfigurator';
 import type { Json } from '@/integrations/supabase/types';
@@ -57,10 +58,10 @@ export async function emitContractFromProposal(input: EmitContractInput): Promis
   const { data: cnpjSetting } = await supabase.from('clinic_settings').select('value').eq('clinic_id', clinicId).eq('key', 'cnpj').maybeSingle();
 
   const { data: items, error: itemsError } = await supabase
-    .from('proposal_items').select('quantity, treatments(name, num_sessions)').eq('proposal_id', proposal.id);
+    .from('proposal_items').select('quantity, units_per_session, unit_label, treatments(name, num_sessions)').eq('proposal_id', proposal.id);
   if (itemsError) throw itemsError;
-  const typedItems = (items || []) as Array<{ quantity: number; treatments?: { name?: string | null; num_sessions?: number | null } | null }>;
-  const treatmentNames = typedItems.map((i) => i.treatments?.name).filter(Boolean).join(', ');
+  const typedItems = (items || []) as Array<UnitFields & { quantity: number; treatments?: { name?: string | null; num_sessions?: number | null } | null }>;
+  const treatmentNames = typedItems.map((i) => i.treatments?.name && nameWithUnits(i.treatments.name, i, i.quantity * (i.treatments.num_sessions || 1))).filter(Boolean).join(', ');
   const totalSessions = typedItems.reduce((t, i) => t + i.quantity * (i.treatments?.num_sessions || 1), 0);
 
   const { data: anamnesis } = await supabase.from('patient_anamneses').select('id').eq('patient_id', proposal.patient_id).order('created_at', { ascending: false }).limit(1).maybeSingle();

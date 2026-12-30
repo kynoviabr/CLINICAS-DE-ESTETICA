@@ -44,6 +44,8 @@ interface TreatmentForm {
   professional_ids: string[];
   aftercare_text: string;
   survey_days: string;
+  unit_cost_item_id: string; // vazio = preço fechado
+  unit_label: string;
 }
 
 interface CostLineItem {
@@ -57,6 +59,7 @@ const emptyForm: TreatmentForm = {
   default_price: '', min_price: '', duration_minutes: '60', maintenance_days: '', num_sessions: '1',
   renewal_enabled: true, renewal_trigger_days: '7',
   price_display: 'default', requires_evaluation: false, ai_bookable: true, professional_ids: [], aftercare_text: '', survey_days: '',
+  unit_cost_item_id: '', unit_label: 'ml',
 };
 
 const PRICE_DISPLAY_OPTIONS = [
@@ -188,6 +191,11 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
         aftercare_text: data.aftercare_text.trim() ? data.aftercare_text.trim().slice(0, 2000) : null,
         survey_days: (() => { const d = parseInt(data.survey_days); return d >= 1 && d <= 180 ? d : null; })(),
         ai_bookable: data.ai_bookable,
+        // Só vale se o produto estiver na lista de materiais.
+        ...(canManage ? {
+          unit_cost_item_id: costLines.some((l) => l.cost_item_id === data.unit_cost_item_id && parseFloat(l.quantity) > 0) ? data.unit_cost_item_id : null,
+          unit_label: data.unit_label.trim() || 'ml',
+        } : {}),
         clinic_id: clinicId!,
       };
 
@@ -268,6 +276,8 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
       requires_evaluation: !!t.requires_evaluation,
       ai_bookable: t.ai_bookable !== false,
       professional_ids: prosOf(t.id),
+      unit_cost_item_id: t.unit_cost_item_id ?? '',
+      unit_label: t.unit_label || 'ml',
     });
 
     if (canManage) {
@@ -324,6 +334,13 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
     (updated[idx])[field] = value;
     setCostLines(updated);
   };
+
+  // Produtos da lista que podem definir a quantidade vendida (mão de obra não).
+  const unitOptions = costLines
+    .map((l) => costItems.find((c) => c.id === l.cost_item_id))
+    .filter((c, i, all): c is NonNullable<typeof c> => !!c && c.type !== 'labor' && all.findIndex((x) => x?.id === c.id) === i);
+  const byUnit = unitOptions.some((c) => c.id === form.unit_cost_item_id);
+  const perUnit = byUnit ? ` por ${form.unit_label || 'ml'}` : '';
 
   const getCostItemById = (id: string) => costItems.find((c) => c.id === id);
   const totalCost = costLines.reduce((sum, l) => {
@@ -558,15 +575,15 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2">
-                <Label>Preço (R$)</Label>
+                <Label>Preço{perUnit} (R$)</Label>
                 <Input type="number" step="0.01" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Preço Padrão (R$)</Label>
+                <Label>Preço Padrão{perUnit} (R$)</Label>
                 <Input type="number" step="0.01" value={form.default_price} onChange={e => setForm({ ...form, default_price: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Preço Mínimo (R$)</Label>
+                <Label>Preço Mínimo{perUnit} (R$)</Label>
                 <Input type="number" step="0.01" value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} />
               </div>
             </div>
@@ -702,7 +719,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <DollarSign className="w-4 h-4" /> Composição de Custo
+                    <DollarSign className="w-4 h-4" /> Materiais por sessão
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -739,6 +756,34 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
                   <BrandButton type="button" variant="outline" size="sm" onClick={addCostLine}>
                     <Plus className="w-3 h-3" /> Adicionar item
                   </BrandButton>
+                  {unitOptions.length > 0 && (
+                    <div className="space-y-3 border-t pt-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <Label htmlFor="treat-by-unit">Cobrar por quantidade</Label>
+                          <p className="text-xs text-muted-foreground">Ex.: preenchimento por ml. O preço vale por unidade e a quantidade é ajustada na proposta.</p>
+                        </div>
+                        <Switch id="treat-by-unit" checked={byUnit}
+                          onCheckedChange={(on) => setForm({ ...form, unit_cost_item_id: on ? (unitOptions.find((c) => c.requires_lot) ?? unitOptions[0]).id : '' })} />
+                      </div>
+                      {byUnit && (
+                        <div className="grid grid-cols-[1fr_6rem] gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Produto que acompanha a quantidade</Label>
+                            <Select value={form.unit_cost_item_id} onValueChange={(v) => setForm({ ...form, unit_cost_item_id: v })}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>{unitOptions.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs" htmlFor="treat-unit-label">Medida</Label>
+                            <Input id="treat-unit-label" maxLength={20} value={form.unit_label} onChange={(e) => setForm({ ...form, unit_label: e.target.value })} />
+                          </div>
+                          <p className="col-span-2 text-xs text-muted-foreground">Na lista acima, deixe a quantidade usada em 1 {form.unit_label || 'ml'}.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {costLines.length > 0 && (
                     <div className="flex items-center justify-between pt-3 border-t">
                       <span className="text-sm font-semibold text-foreground">Custo Total</span>

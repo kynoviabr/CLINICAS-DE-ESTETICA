@@ -37,3 +37,9 @@ tmp-settings.png
 # Arquivo do Firebase (vem do segredo GOOGLE_SERVICES_JSON no build)
 android/app/google-services.json
 ios/App/App/GoogleService-Info.plist
+
+# Variáveis de ambiente (nunca no Git)
+.env
+.env.*
+!.env.example
+!.env.e2e.example

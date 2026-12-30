@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AttendanceTarget } from '@/components/attendance/AttendanceDialog';
+import { needsAttendance } from '@/lib/attendance/attendance';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useBranding } from '@/contexts/BrandingContext';
@@ -13,9 +15,6 @@ type SessionForm = {
   appointment_id: string;
   patient_id: string;
   treatment_id: string;
-  notes: string;
-  products_used: string;
-  observations: string;
 };
 
 type SessionSummaryRow = {
@@ -57,9 +56,6 @@ const emptyForm: SessionForm = {
   appointment_id: 'manual',
   patient_id: '',
   treatment_id: '',
-  notes: '',
-  products_used: '',
-  observations: '',
 };
 
 const weekDays = [
@@ -78,6 +74,7 @@ export function useSessionsPage() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [searchParams] = useSearchParams();
+  const openedFromLink = useRef<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -321,7 +318,8 @@ export function useSessionsPage() {
       const treatmentId = session.treatment_id || null;
       const treatmentName = session.treatments?.name || (treatmentId ? treatmentMap.get(treatmentId)?.name : undefined);
       const row = ensureRow(session.patient_id, treatmentId, treatmentName);
-      row.performed += 1;
+      // Retoque não gasta sessão do pacote.
+      if (!session.is_touchup) row.performed += 1;
       if (!row.lastPerformedAt || new Date(session.performed_at) > new Date(row.lastPerformedAt)) {
         row.lastPerformedAt = session.performed_at;
       }
@@ -394,10 +392,11 @@ export function useSessionsPage() {
 
   useEffect(() => {
     const appointmentId = searchParams.get('appointmentId');
-    if (!appointmentId || availableAppointments.length === 0) return;
+    if (!appointmentId || openedFromLink.current === appointmentId || availableAppointments.length === 0) return;
 
     const appointment = availableAppointments.find((item: AppointmentRow) => item.id === appointmentId);
     if (!appointment) return;
+    openedFromLink.current = appointmentId;
 
     setForm((current) => ({
       ...current,
@@ -461,61 +460,24 @@ export function useSessionsPage() {
     });
   };
 
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      const appointment = selectedAppointment;
-      const patientId = appointment?.patient_id || form.patient_id;
-      const treatmentId = appointment?.treatment_id || form.treatment_id || null;
-
-      if (!patientId) throw new Error('Selecione um paciente');
-      if (!treatmentId) throw new Error('Selecione um tratamento');
-
-      const summaryKey = `${patientId}:${treatmentId || 'none'}`;
-      const summary = summaryRows.find((row) => row.key === summaryKey);
-      if (!summary || summary.contracted <= 0) {
-        throw new Error('Este tratamento não está contratado para o paciente selecionado.');
+  // Escolhido o atendimento, a confirmação do que foi usado acontece em "Fechar atendimento".
+  const [attendanceTarget, setAttendanceTarget] = useState<AttendanceTarget | null>(null);
+  const continueToAttendance = () => {
+    if (selectedAppointment) {
+      if (!needsAttendance(selectedAppointment)) {
+        toast({ title: 'Este agendamento não tem tratamento', description: 'Edite o agendamento na agenda e escolha o tratamento.', variant: 'destructive' });
+        return;
       }
-      const nextSessionNumber = summary ? summary.performed + 1 : 1;
-      const totalSessions = summary?.contracted || Math.max(summary?.performed || 0, nextSessionNumber);
-
-      const insertPayload = {
-        clinic_id: clinicId!,
-        appointment_id: appointment?.id || null,
-        patient_id: patientId,
-        treatment_id: treatmentId,
-        professional_id: appointment?.professional_id || null,
-        session_number: nextSessionNumber,
-        total_sessions: totalSessions,
-        notes: form.notes || null,
-        products_used: form.products_used || null,
-        observations: form.observations || null,
-        performed_at: appointment?.start_time || new Date().toISOString(),
-      };
-
-      const { error } = await supabase.from('session_records').insert(insertPayload);
-      if (error) throw error;
-
-      if (appointment && appointment.status !== 'completed') {
-        const { error: appointmentError } = await supabase
-          .from('appointments')
-          .update({ status: 'completed' })
-          .eq('id', appointment.id);
-
-        if (appointmentError) throw appointmentError;
+      setAttendanceTarget({ appointmentId: selectedAppointment.id });
+    } else {
+      if (!form.patient_id || !form.treatment_id) {
+        toast({ title: 'Escolha a paciente e o tratamento', variant: 'destructive' });
+        return;
       }
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['sessions'] });
-      qc.invalidateQueries({ queryKey: ['session-appointments'] });
-      qc.invalidateQueries({ queryKey: ['patient-sessions'] });
-      setDialogOpen(false);
-      setForm(emptyForm);
-      toast({ title: 'Sessão registrada com sucesso!' });
-    },
-    onError: (err: Error) => {
-      toast({ title: 'Erro', description: err instanceof Error ? err.message : 'Erro ao registrar sessão', variant: 'destructive' });
-    },
-  });
+      setAttendanceTarget({ patientId: form.patient_id, treatmentId: form.treatment_id });
+    }
+    setDialogOpen(false);
+  };
 
   const plannerMutation = useMutation({
     mutationFn: async () => {
@@ -671,7 +633,9 @@ export function useSessionsPage() {
     getProfessionalLabel,
     hasAvailabilityWindow,
     hasBlockConflict,
-    createMutation,
+    attendanceTarget,
+    setAttendanceTarget,
+    continueToAttendance,
     plannerMutation,
     openDialog,
     registerFromSummary,

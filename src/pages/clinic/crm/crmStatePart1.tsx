@@ -1,3 +1,4 @@
+import { itemTotal, unitsForTreatment } from '@/lib/proposals/units';
 import { useRealtimePoll } from '@/hooks/useClinicRealtime';
 import { defaultValidUntil } from '@/lib/proposals/sale';
 import { useEffect, useMemo, useState } from 'react';
@@ -155,7 +156,7 @@ export function useCrmStatePart1() {
   const { data: treatments = [] } = useQuery({
     queryKey: ['crm-treatments', clinicId],
     queryFn: async () => {
-      const { data, error } = await supabase.from('treatments').select('id, name, price, min_price, default_price').eq('clinic_id', clinicId!).eq('is_active', true).order('name');
+      const { data, error } = await supabase.from('treatments').select('id, name, price, min_price, default_price, unit_cost_item_id, unit_label').eq('clinic_id', clinicId!).eq('is_active', true).order('name');
       if (error) throw error;
       return (data || []) as CrmTreatmentRow[];
     },
@@ -310,10 +311,11 @@ export function useCrmStatePart1() {
       treatment_id: preferredTreatment.id,
       quantity: 1,
       unit_price: Number(preferredTreatment.default_price || preferredTreatment.price || 0),
+      ...unitsForTreatment(preferredTreatment),
     }];
   };
 
-  const proposalTotal = proposalItems.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  const proposalTotal = proposalItems.reduce((sum, item) => sum + itemTotal(item), 0);
 
   const addProposalItem = () => {
     if (treatments.length === 0) return;
@@ -324,6 +326,7 @@ export function useCrmStatePart1() {
         treatment_id: treatment.id,
         quantity: 1,
         unit_price: Number(treatment.default_price || treatment.price || 0),
+        ...unitsForTreatment(treatment),
       },
     ]);
   };
@@ -407,7 +410,7 @@ export function useCrmStatePart1() {
 
     const { data: items, error: itemsError } = await supabase
       .from('proposal_items')
-      .select('id, treatment_id, quantity, unit_price, subtotal, treatments(name)')
+      .select('id, treatment_id, quantity, unit_price, subtotal, units_per_session, unit_label, treatments(name)')
       .eq('proposal_id', proposalId);
     if (itemsError) {
       toast({ title: 'Erro ao abrir itens', description: itemsError.message, variant: 'destructive' });
