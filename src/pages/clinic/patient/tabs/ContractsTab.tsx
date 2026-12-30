@@ -11,6 +11,7 @@ import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge'
 
 
 
+import { PatientInvoicesCard } from '@/components/fiscal/PatientInvoicesCard';
 import type { PatientView } from '../patientView';
 
 /** Ficha do paciente > aba "contracts". */
@@ -88,6 +89,7 @@ export function ContractsTab({ v }: { v: PatientView }) {
           )}
         </CardContent>
       </Card>
+      {v.patient?.id && <PatientInvoicesCard patientId={v.patient.id} />}
     </>
   );
 }

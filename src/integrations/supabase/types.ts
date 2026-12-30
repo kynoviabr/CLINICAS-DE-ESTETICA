@@ -1002,6 +1002,138 @@ export type Database = {
         Update: { card_type?: string; clinic_id?: string; contract_id?: string | null; created_at?: string; created_by?: string | null; expected_date?: string; fee_amount?: number; fee_percent?: number; gross?: number; id?: string; installments_count?: number; kind?: string; net?: number; number?: number; reason?: string | null; received_at?: string | null; sale_date?: string; sale_id?: string; status?: string; terminal_id?: string | null; terminal_name?: string }
         Relationships: []
       }
+      clinic_fiscal_settings: {
+        Row: {
+          clinic_id: string
+          enabled: boolean
+          environment: string
+          iss_rate: number | null
+          municipal_registration: string | null
+          service_code: string | null
+          service_description: string
+          tax_regime: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          clinic_id: string
+          enabled?: boolean
+          environment?: string
+          iss_rate?: number | null
+          municipal_registration?: string | null
+          service_code?: string | null
+          service_description?: string
+          tax_regime?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          enabled?: boolean
+          environment?: string
+          iss_rate?: number | null
+          municipal_registration?: string | null
+          service_code?: string | null
+          service_description?: string
+          tax_regime?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      fiscal_invoices: {
+        Row: {
+          access_key: string | null
+          amount: number
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          clinic_id: string
+          competence: string
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          environment: string
+          error_code: string | null
+          error_message: string | null
+          id: string
+          installment_id: string | null
+          iss_rate: number
+          issued_at: string | null
+          number: string | null
+          patient_id: string | null
+          provider: string
+          provider_environment: string | null
+          provider_invoice_id: string | null
+          service_code: string
+          status: string
+          taker_cpf: string
+          taker_name: string
+          updated_at: string
+        }
+        Insert: {
+          access_key?: string | null
+          amount: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          clinic_id: string
+          competence: string
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          environment: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          installment_id?: string | null
+          iss_rate: number
+          issued_at?: string | null
+          number?: string | null
+          patient_id?: string | null
+          provider?: string
+          provider_environment?: string | null
+          provider_invoice_id?: string | null
+          service_code: string
+          status?: string
+          taker_cpf: string
+          taker_name: string
+          updated_at?: string
+        }
+        Update: {
+          access_key?: string | null
+          amount?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          clinic_id?: string
+          competence?: string
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          environment?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          installment_id?: string | null
+          iss_rate?: number
+          issued_at?: string | null
+          number?: string | null
+          patient_id?: string | null
+          provider?: string
+          provider_environment?: string | null
+          provider_invoice_id?: string | null
+          service_code?: string
+          status?: string
+          taker_cpf?: string
+          taker_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       clinic_settings: {
         Row: {
           clinic_id: string
@@ -4209,6 +4341,7 @@ export type Database = {
           unit_cost_item_id: string | null
           unit_label: string
           aftercare_text: string | null
+          fiscal_service_code: string | null
           survey_days: number | null
           category: string | null
           category_id: string | null
@@ -4236,6 +4369,7 @@ export type Database = {
           unit_cost_item_id?: string | null
           unit_label?: string
           aftercare_text?: string | null
+          fiscal_service_code?: string | null
           survey_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -4263,6 +4397,7 @@ export type Database = {
           unit_cost_item_id?: string | null
           unit_label?: string
           aftercare_text?: string | null
+          fiscal_service_code?: string | null
           survey_days?: number | null
           category?: string | null
           category_id?: string | null
@@ -4930,6 +5065,24 @@ export type Database = {
       reverse_card_sale: {
         Args: { p_kind: string; p_reason: string; p_sale_id: string }
         Returns: undefined
+      }
+      fiscal_pending_payments: {
+        Args: { p_clinic_id: string; p_start: string; p_end: string }
+        Returns: {
+          installment_id: string
+          contract_id: string
+          contract_number: string | null
+          patient_id: string
+          patient_name: string
+          installment_number: number
+          installments_count: number
+          paid_at: string
+          amount: number
+          taker_name: string
+          taker_cpf: string
+          service_code: string | null
+          last_error: string | null
+        }[]
       }
       correct_installment_payment: {
         Args: { p_installment_id: string; p_reason: string }

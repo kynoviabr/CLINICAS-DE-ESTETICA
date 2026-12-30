@@ -16,6 +16,7 @@ export const SETTINGS_TAB_LABELS: Record<string, string> = {
   goals: 'Metas',
   'contract-template': 'Contrato padrão',
   pagamentos: 'Pagamentos',
+  'nota-fiscal': 'Nota fiscal',
   whatsapp: 'WhatsApp',
 };
 
@@ -23,7 +24,7 @@ export const SETTINGS_GROUPS: { label: string; tabs: string[] }[] = [
   { label: 'Clínica', tabs: ['general', 'branding', 'parameters'] },
   { label: 'Equipe e acesso', tabs: ['professionals', 'team', 'roles', 'entities'] },
   { label: 'Atendimento', tabs: ['treatments', 'categories', 'costs', 'anamnese', 'atendimento'] },
-  { label: 'Vendas', tabs: ['crm-kanban', 'goals', 'contract-template', 'pagamentos'] },
+  { label: 'Vendas', tabs: ['crm-kanban', 'goals', 'contract-template', 'pagamentos', 'nota-fiscal'] },
   { label: 'Integrações', tabs: ['whatsapp'] },
 ];
 

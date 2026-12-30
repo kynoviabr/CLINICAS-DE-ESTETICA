@@ -53,6 +53,6 @@ describe('settingsGroups', () => {
   it('cada aba aparece em um só grupo', () => {
     const all = SETTINGS_GROUPS.flatMap((g) => g.tabs);
     expect(new Set(all).size).toBe(all.length);
-    expect(all.length).toBe(17);
+    expect(all.length).toBe(18);
   });
 });

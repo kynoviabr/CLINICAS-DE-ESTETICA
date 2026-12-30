@@ -19,6 +19,7 @@ import ServiceSettingsTab from '@/components/settings/ServiceSettingsTab';
 import AftercareFollowupCard from '@/components/settings/AftercareFollowupCard';
 import SurveySettingsCard from '@/components/settings/SurveySettingsCard';
 import { DepositSettingsTab } from '@/components/settings/DepositSettingsTab';
+import { FiscalSettingsTab } from '@/components/settings/FiscalSettingsTab';
 import { Switch } from '@/components/ui/switch';
 import { FeaturesCard } from '@/components/settings/FeaturesCard';
 import { Badge } from '@/components/ui/badge';
@@ -267,7 +268,7 @@ export default function SettingsPage() {
         <SettingsNav
           value={activeSettingsTab}
           onChange={setSettingsTab}
-          isVisible={(t) => (t === 'contract-template' || t === 'whatsapp' ? role === 'admin' : show(t))}
+          isVisible={(t) => (t === 'contract-template' || t === 'whatsapp' || t === 'nota-fiscal' ? role === 'admin' : show(t))}
         />
 
         {role === 'admin' && (
@@ -286,6 +287,12 @@ export default function SettingsPage() {
         <TabsContent value="pagamentos">
           <DepositSettingsTab />
         </TabsContent>
+
+        {role === 'admin' && (
+          <TabsContent value="nota-fiscal">
+            <FiscalSettingsTab />
+          </TabsContent>
+        )}
 
         {/* ===== GENERAL ===== */}
         <TabsContent value="general">

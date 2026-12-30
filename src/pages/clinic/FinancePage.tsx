@@ -10,15 +10,18 @@ import ExpensesPage from './ExpensesPage';
 import CashFlowPage from './CashFlowPage';
 import ReceiptsByMethodPage from './ReceiptsByMethodPage';
 import DrePage from './DrePage';
+import { FiscalInvoicesTab } from '@/components/fiscal/FiscalInvoicesTab';
+import { useFiscalSettings } from '@/hooks/useFiscal';
 
 const KEYS = FINANCE_TABS.map((t) => t.key);
 
 /** Financeiro num lugar só: Resumo, A pagar, Caixa, Por forma de pagamento e DRE. */
 export default function FinancePage() {
-  const { role } = useUserRole();
+  const { role, clinicId } = useUserRole();
+  const { data: fiscal } = useFiscalSettings(clinicId);
   const { isEnabled } = useClinicFeatures();
   const [tab, setTab] = useUrlState<FinanceTab>('aba', 'resumo', KEYS);
-  const visible = visibleFinanceTabs({ expenses: isEnabled('expenses'), role });
+  const visible = visibleFinanceTabs({ expenses: isEnabled('expenses'), role, invoices: !!fiscal?.enabled });
   const current: FinanceTab = visible.includes(tab) ? tab : 'resumo';
 
   const body = (
@@ -26,6 +29,7 @@ export default function FinancePage() {
       {current === 'resumo' && <SimpleFinancePage />}
       {current === 'a-pagar' && <ExpensesPage embedded />}
       {current === 'caixa' && <CashFlowPage embedded />}
+      {current === 'notas' && <FiscalInvoicesTab />}
       {current === 'formas' && <ReceiptsByMethodPage embedded />}
       {current === 'dre' && <DrePage embedded />}
     </>

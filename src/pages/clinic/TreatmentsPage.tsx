@@ -21,6 +21,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Search, Edit, Stethoscope, Trash2, DollarSign, Copy } from 'lucide-react';
+import { formatServiceCode, normalizeServiceCode } from '@/lib/finance/fiscal';
 import CombosTab from '@/components/treatments/CombosTab';
 import { AFTERCARE_DISCLAIMER, AFTERCARE_TEMPLATES } from '@/lib/aftercare/templates';
 import { suggestSurveyDays } from '@/lib/survey/survey';
@@ -46,6 +47,7 @@ interface TreatmentForm {
   survey_days: string;
   unit_cost_item_id: string; // vazio = preço fechado
   unit_label: string;
+  fiscal_service_code: string; // vazio = padrão da clínica
 }
 
 interface CostLineItem {
@@ -59,7 +61,7 @@ const emptyForm: TreatmentForm = {
   default_price: '', min_price: '', duration_minutes: '60', maintenance_days: '', num_sessions: '1',
   renewal_enabled: true, renewal_trigger_days: '7',
   price_display: 'default', requires_evaluation: false, ai_bookable: true, professional_ids: [], aftercare_text: '', survey_days: '',
-  unit_cost_item_id: '', unit_label: 'ml',
+  unit_cost_item_id: '', unit_label: 'ml', fiscal_service_code: '',
 };
 
 const PRICE_DISPLAY_OPTIONS = [
@@ -191,6 +193,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
         aftercare_text: data.aftercare_text.trim() ? data.aftercare_text.trim().slice(0, 2000) : null,
         survey_days: (() => { const d = parseInt(data.survey_days); return d >= 1 && d <= 180 ? d : null; })(),
         ai_bookable: data.ai_bookable,
+        fiscal_service_code: normalizeServiceCode(data.fiscal_service_code),
         // Só vale se o produto estiver na lista de materiais.
         ...(canManage ? {
           unit_cost_item_id: costLines.some((l) => l.cost_item_id === data.unit_cost_item_id && parseFloat(l.quantity) > 0) ? data.unit_cost_item_id : null,
@@ -278,6 +281,7 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
       professional_ids: prosOf(t.id),
       unit_cost_item_id: t.unit_cost_item_id ?? '',
       unit_label: t.unit_label || 'ml',
+      fiscal_service_code: formatServiceCode(t.fiscal_service_code),
     });
 
     if (canManage) {
@@ -602,6 +606,13 @@ export default function TreatmentsPage({ embedded = false, readOnly = false }: T
                 <Input type="number" min={7} max={730} placeholder="Ex.: 120 para toxina. Vazio = sem manutenção" value={form.maintenance_days} onChange={e => setForm({ ...form, maintenance_days: e.target.value })} />
                 <p className="text-xs text-muted-foreground">Quando vencer, o paciente aparece em Retorno de pacientes para a equipe chamar.</p>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="treat-fiscal-code">Código de serviço na nota fiscal</Label>
+              <Input id="treat-fiscal-code" inputMode="numeric" maxLength={8} placeholder="Vazio = código padrão da clínica" value={form.fiscal_service_code}
+                onChange={e => setForm({ ...form, fiscal_service_code: e.target.value })} />
+              <p className="text-xs text-muted-foreground">Preencha só se o contador indicar um código diferente para este tratamento.</p>
             </div>
 
             <div className="space-y-2">

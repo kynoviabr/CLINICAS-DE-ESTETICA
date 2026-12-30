@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { InvoicePdfButton } from '@/components/fiscal/InvoicePdfButton';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,6 +41,17 @@ export default function PortalPaymentsPage() {
     enabled: !!user,
   });
 
+  // O RLS só devolve as notas já emitidas, com valor fiscal, do próprio paciente.
+  const { data: invoices = [] } = useQuery({
+    queryKey: ['portal-invoices', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('fiscal_invoices').select('id, installment_id, number').eq('status', 'issued');
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 
   const active = installments.filter((i) => i.status !== 'cancelado');
@@ -70,6 +82,7 @@ export default function PortalPaymentsPage() {
         <div className="space-y-2">
           {installments.map((inst) => {
             const situation = installmentSituation(inst);
+            const invoice = invoices.find((n) => n.installment_id === inst.id);
             return (
               <Card key={inst.id} className="shadow-card">
                 <CardContent className="p-4 flex items-center justify-between">
@@ -84,6 +97,7 @@ export default function PortalPaymentsPage() {
                           ? `Venc: ${format(new Date(`${inst.due_date}T12:00:00`), 'dd/MM/yyyy', { locale: ptBR })}`
                           : 'Sem vencimento'}
                     </p>
+                    {invoice && <InvoicePdfButton id={invoice.id} number={invoice.number} className="mt-2" />}
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-semibold text-foreground">{money(Number(inst.paid_amount ?? inst.amount))}</p>
