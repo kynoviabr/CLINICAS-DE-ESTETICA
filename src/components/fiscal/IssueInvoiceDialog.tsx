@@ -63,6 +63,9 @@ export function IssueInvoiceDialog({ payment, settings, onClose }: { payment: Pe
               <dt className="text-muted-foreground">Pago em</dt><dd>{payment.paid_at.split('-').reverse().join('/')}</dd>
               <dt className="text-muted-foreground">ISS</dt><dd>{String(settings.iss_rate ?? 0).replace('.', ',')}%</dd>
             </dl>
+            {(payment.card_installments ?? 0) > 1 && (
+              <p className="text-xs text-muted-foreground">Uma nota para a venda inteira no cartão, sem descontar a taxa da maquininha.</p>
+            )}
             {payment.taker_name !== payment.patient_name && (
               <p className="text-xs text-muted-foreground">A nota sai para quem paga o contrato. Paciente: {payment.patient_name}.</p>
             )}

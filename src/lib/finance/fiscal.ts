@@ -37,6 +37,12 @@ export function invoiceDescription(base: string, p: Pick<PendingPayment, 'contra
   return parts.join('. ');
 }
 
+/** Complemento da linha: venda no cartão é um recebimento só; nas outras formas, cada parcela é um. */
+export function paymentPart(p: Pick<PendingPayment, 'installment_number' | 'installments_count' | 'card_installments'>): string {
+  if (p.card_installments) return p.card_installments > 1 ? `venda no cartão, ${p.card_installments} parcelas` : 'venda no cartão';
+  return p.installments_count > 1 ? `parcela ${p.installment_number} de ${p.installments_count}` : '';
+}
+
 /** O que falta para emitir. Vazio = pode emitir. */
 export function missingForInvoice(p: Pick<PendingPayment, 'taker_name' | 'taker_cpf'>): string[] {
   const missing: string[] = [];

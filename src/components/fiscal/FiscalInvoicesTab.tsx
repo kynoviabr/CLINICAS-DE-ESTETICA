@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useUserRole } from '@/hooks/useUserRole';
 import { callFiscal, refreshFiscal, useFiscalInvoices, useFiscalPending, useFiscalSettings, useFollowInvoices } from '@/hooks/useFiscal';
-import { isWaiting, missingForInvoice, type FiscalInvoice, type PendingPayment } from '@/lib/finance/fiscal';
+import { isWaiting, missingForInvoice, paymentPart, type FiscalInvoice, type PendingPayment } from '@/lib/finance/fiscal';
 import { todayIso } from '@/lib/finance/installments';
 import { monthBounds, monthLabel, shiftMonth } from '@/lib/finance/simpleFinance';
 import { formatBRL } from '@/lib/proposals/sale';
@@ -83,7 +83,7 @@ export function FiscalInvoicesTab() {
           <CardHeader>
             <CardTitle>Pagamentos sem nota</CardTitle>
             <CardDescription>
-              {list.length ? `${list.length} ${list.length === 1 ? 'pagamento recebido' : 'pagamentos recebidos'}, ${formatBRL(list.reduce((s, p) => s + Number(p.amount), 0))}` : 'Parcelas de contrato recebidas no mês.'}
+              {list.length ? `${list.length} ${list.length === 1 ? 'pagamento recebido' : 'pagamentos recebidos'}, ${formatBRL(list.reduce((s, p) => s + Number(p.amount), 0))}` : 'Pagamentos de contrato recebidos no mês.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -98,7 +98,7 @@ export function FiscalInvoicesTab() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{p.patient_name}</p>
                         <p className="text-xs text-muted-foreground">
-                          Pago em {br(p.paid_at)}{p.contract_number ? `, contrato ${p.contract_number}` : ''}{p.installments_count > 1 ? `, parcela ${p.installment_number} de ${p.installments_count}` : ''}
+                          Pago em {br(p.paid_at)}{p.contract_number ? `, contrato ${p.contract_number}` : ''}{paymentPart(p) ? `, ${paymentPart(p)}` : ''}
                         </p>
                         {missing.length > 0 && (
                           <p className="text-xs text-red-700">Falta {missing.join(' e ')}. <Link className="font-medium underline underline-offset-2" to={`/clinic/patients/${p.patient_id}`}>Abrir a ficha</Link></p>

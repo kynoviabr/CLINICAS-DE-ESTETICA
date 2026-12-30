@@ -1433,6 +1433,7 @@ export type Database = {
       contract_installments: {
         Row: {
           amount: number
+          card_sale_id: string | null
           clinic_id: string
           contract_id: string
           created_at: string
@@ -1453,6 +1454,7 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          card_sale_id?: string | null
           clinic_id: string
           contract_id: string
           created_at?: string
@@ -1473,6 +1475,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          card_sale_id?: string | null
           clinic_id?: string
           contract_id?: string
           created_at?: string
@@ -5055,7 +5058,7 @@ export type Database = {
         Returns: Json
       }
       register_card_sale: {
-        Args: { p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string }
+        Args: { p_card_type: string; p_installment_id: string; p_installments: number; p_sale_date: string; p_terminal_id: string | null }
         Returns: string
       }
       mark_card_receivable_received: {
@@ -5082,6 +5085,7 @@ export type Database = {
           taker_cpf: string
           service_code: string | null
           last_error: string | null
+          card_installments: number | null
         }[]
       }
       correct_installment_payment: {

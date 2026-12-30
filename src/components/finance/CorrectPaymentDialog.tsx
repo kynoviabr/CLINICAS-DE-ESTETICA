@@ -24,6 +24,7 @@ export function CorrectPaymentDialog({ installment, busy, onCancel, onConfirm }:
           <DialogTitle className="flex items-center gap-2"><RotateCcw className="h-5 w-5 text-primary" /> Corrigir baixa</DialogTitle>
           <DialogDescription>
             Use quando o pagamento foi registrado por engano. A parcela volta para "a receber" e a correção fica no histórico.
+            Em venda no cartão, todas as parcelas da venda voltam juntas.
             Para devolver dinheiro ao paciente, use o cancelamento do contrato.
           </DialogDescription>
         </DialogHeader>

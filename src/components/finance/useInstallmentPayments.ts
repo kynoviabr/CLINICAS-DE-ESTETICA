@@ -30,7 +30,7 @@ export function useInstallmentPayments() {
   const [correcting, setCorrecting] = useState<ContractInstallment | null>(null);
 
   const refresh = () => {
-    ['card-receivables', 'simple-finance', 'finance-contract-detail', 'finance-receivables', 'finance-contracts-matrix', 'dashboard-overdue', 'dashboard-growth', 'dashboard-funnel', 'dashboard-revenue-sessions-chart']
+    ['card-receivables', 'cash-flow', 'fiscal-pending', 'simple-finance', 'finance-contract-detail', 'finance-receivables', 'finance-contracts-matrix', 'dashboard-overdue', 'dashboard-growth', 'dashboard-funnel', 'dashboard-revenue-sessions-chart']
       .forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
   };
 
@@ -62,7 +62,7 @@ export function useInstallmentPayments() {
       return correctInstallmentPayment(correcting.id, reason);
     },
     onSuccess: () => {
-      toast({ title: 'Baixa corrigida', description: 'A parcela voltou para "a receber". A correção ficou no histórico.' });
+      toast({ title: 'Baixa corrigida', description: 'O pagamento voltou para "a receber". A correção ficou no histórico.' });
       setCorrecting(null);
       refresh();
     },

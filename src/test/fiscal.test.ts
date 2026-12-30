@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fiscalKeyName, formatServiceCode, invoiceDescription, isTestInvoice, isWaiting, missingForInvoice, normalizeServiceCode } from '@/lib/finance/fiscal';
+import { fiscalKeyName, formatServiceCode, invoiceDescription, isTestInvoice, isWaiting, missingForInvoice, normalizeServiceCode, paymentPart } from '@/lib/finance/fiscal';
 import { keySecretName } from '../../supabase/functions/_shared/notaas';
 
 describe('nota fiscal na tela', () => {
@@ -12,6 +12,12 @@ describe('nota fiscal na tela', () => {
   it('descrição genérica, com o contrato e sem a parcela', () => {
     expect(invoiceDescription('Serviços de estética', { contract_number: 'CT-1' })).toBe('Serviços de estética. Contrato CT-1');
     expect(invoiceDescription(' ', { contract_number: null })).toBe('Serviços de estética');
+  });
+  it('venda no cartão é um recebimento só; Pix parcelado mostra a parcela', () => {
+    expect(paymentPart({ installment_number: 1, installments_count: 3, card_installments: 3 })).toBe('venda no cartão, 3 parcelas');
+    expect(paymentPart({ installment_number: 1, installments_count: 1, card_installments: 1 })).toBe('venda no cartão');
+    expect(paymentPart({ installment_number: 2, installments_count: 3, card_installments: null })).toBe('parcela 2 de 3');
+    expect(paymentPart({ installment_number: 1, installments_count: 1, card_installments: null })).toBe('');
   });
   it('diz o que falta', () => {
     expect(missingForInvoice({ taker_name: 'Lia', taker_cpf: '11144477735' })).toEqual([]);
