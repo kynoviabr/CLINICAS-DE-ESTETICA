@@ -23,15 +23,15 @@ export function useSidebarCollapsed(): [boolean, (v: boolean) => void] {
 }
 
 /** Ctrl+B ou ⌘B recolhe e abre o menu. */
-export function useSidebarHotkey() {
+export function useSidebarHotkey(onToggle: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
         e.preventDefault();
-        setSidebarCollapsed(!collapsed);
+        onToggle();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [onToggle]);
 }
