@@ -14,6 +14,8 @@ for f in supabase/migrations/*.sql; do
 done
 psql_run -f tests/db/supabase_grants.sql
 
+# O "hoje" dos testes é o de Brasília, como no sistema; em UTC eles falhavam depois das 21h.
+export PGTZ=America/Sao_Paulo
 for t in tests/db/*.test.sql; do
   echo "test: $t"
   if ! out=$(psql_run -f "$t" 2>&1); then
