@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSidebarCollapsed, useSidebarHotkey } from '@/hooks/useSidebarCollapsed';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -67,10 +67,15 @@ export default function ClinicSidebar() {
   const [open, setOpen] = useState(false);
   const { signOut, user } = useAuth();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-  useSidebarHotkey();
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
-  // Estreito (só ícones): no tablet sempre; no computador quando a pessoa recolhe.
-  const narrow = isTablet || collapsed;
+  // Estreito (só ícones): no computador, quando a pessoa recolhe. No tablet é o padrão; aberto, o menu
+  // fica por cima da tela (não há largura para empurrar o conteúdo) e fecha ao escolher um item ou tocar fora.
+  const narrow = isTablet ? !open : collapsed;
+  const toggleMenu = useCallback(() => {
+    if (isTablet) setOpen((v) => !v);
+    else setCollapsed(!collapsed);
+  }, [isTablet, collapsed, setCollapsed]);
+  useSidebarHotkey(toggleMenu);
   const userName = (user?.user_metadata?.full_name as string | undefined) || user?.email || 'Minha conta';
   const initials = userName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
   const { clinicName } = useBranding();
@@ -212,7 +217,7 @@ export default function ClinicSidebar() {
       {/* Overlay */}
       {open && (
         <div
-          className="md:hidden fixed inset-0 z-40 bg-[hsl(var(--bg-navy)/0.52)] backdrop-blur-[2px] animate-in fade-in-0"
+          className="lg:hidden fixed inset-0 z-40 bg-[hsl(var(--bg-navy)/0.52)] backdrop-blur-[2px] animate-in fade-in-0"
           onClick={() => setOpen(false)}
         />
       )}
@@ -238,17 +243,16 @@ export default function ClinicSidebar() {
               </h1>
             </div>
           </div>
-          {!isTablet && (
-            <button
-              type="button"
-              onClick={() => setCollapsed(!collapsed)}
-              title={collapsed ? 'Abrir menu (Ctrl+B)' : 'Recolher menu (Ctrl+B)'}
-              aria-label={collapsed ? 'Abrir menu' : 'Recolher menu'}
-              className="shrink-0 rounded-btn p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={toggleMenu}
+            title={narrow ? 'Abrir menu (Ctrl+B)' : 'Recolher menu (Ctrl+B)'}
+            aria-label={narrow ? 'Abrir menu' : 'Recolher menu'}
+            aria-expanded={!narrow}
+            className={cn('shrink-0 rounded-btn text-white/60 transition-colors hover:bg-white/10 hover:text-white', isTablet ? 'p-3' : 'p-2')}
+          >
+            {narrow ? <PanelLeftOpen className={isTablet ? 'h-5 w-5' : 'h-4 w-4'} /> : <PanelLeftClose className={isTablet ? 'h-5 w-5' : 'h-4 w-4'} />}
+          </button>
         </div>
 
         {/* Nav */}
@@ -294,7 +298,7 @@ export default function ClinicSidebar() {
       <header
         className={cn(
           'hidden md:flex fixed top-0 right-0 z-30 h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur transition-[left] duration-200 ease-stripe motion-reduce:transition-none lg:px-8',
-          narrow ? 'left-[76px]' : 'left-[232px]',
+          isTablet || collapsed ? 'left-[76px]' : 'left-[232px]',
         )}
       >
         <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{pageTitle}</h2>
